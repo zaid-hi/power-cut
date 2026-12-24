@@ -1,0 +1,68 @@
+// Every sound is made here in code: no recordings.
+const SR=44100;
+const _n=()=>Math.random()*2-1;
+const LP=f=>{const a=1-Math.exp(-TAU*f/SR);let y=0;return(x,g)=>y+=(g?1-Math.exp(-TAU*g/SR):a)*(x-y)},HP=f=>{const l=LP(f);return x=>x-l(x)};
+const BP=(f,q)=>{let a,b1,b2,x1=0,x2=0,y1=0,y2=0,c=0;const set=f=>{if(f===c)return;c=f;const w=TAU*clamp(f,20,18000)/SR,s=Math.sin(w)/(2*q),n=1+s;a=s/n;b1=-2*Math.cos(w)/n;b2=(1-s)/n};set(f);return(x,g)=>{if(g)set(g);const y=a*x-a*x2-b1*y1-b2*y2;x2=x1;x1=x;y2=y1;y1=y;return y}};
+const synth=(d,f)=>{const n=Math.floor(d*SR),o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=f(i/SR,i);return o};
+const norm=(a,p)=>{let m=1e-6;for(const v of a)m=Math.max(m,Math.abs(v));for(let i=0;i<a.length;i++)a[i]*=p/m;const f=Math.min(400,a.length>>2);for(let i=0;i<f;i++)a[a.length-1-i]*=i/f;return a};
+const E=(t,a,d)=>t<0?0:t<a?t/a:Math.exp(-(t-a)/d);
+const loopify=(a,x=.25)=>{const k=Math.floor(x*SR),n=a.length-k,o=a.slice(0,n);for(let i=0;i<k;i++){const w=i/k;o[i]=a[i]*Math.sqrt(w)+a[n+i]*Math.sqrt(1-w)}return o};
+// vowels as three resonances, for shouts, cheers and sneezes
+const VOW={a:[760,1250,2600],e:[480,1950,2600],i:[300,2250,3000],o:[460,860,2500],u:[330,760,2350],n:[260,1100,2300],h:[900,1500,2600]};
+const voice=(seq,o={})=>{// seq: [start,end,vowel,pitch0,pitch1,vol,noise]
+ const k=o.k||1,F=[BP(700,9),BP(1200,11),BP(2600,12)],d=Math.max(...seq.map(s=>s[1]))+.1,l=LP(3600);let ph=Math.random(),c=[...VOW[seq[0][2]]],j=0,am=0;return synth(d,t=>{const s=seq.find(s=>t>=s[0]&&t<s[1]);const T=s?VOW[s[2]]:c;for(let i=0;i<3;i++)c[i]+=(T[i]*k-c[i])*.0018;am+=((s?s[5]:0)-am)*.0022;const p=s?lerp(s[3],s[4],(t-s[0])/(s[1]-s[0])):seq[seq.length-1][4];j+=(_n()*.02-j)*.002;ph+=p*(1+j+Math.sin(t*34)*.008)/SR;ph%=1;const g=(ph<.42?Math.sin(ph/.42*Math.PI)**2:0)-.2,x=lerp(g,_n()*.55,s?s[6]||.05:0)*am;return l(F[0](x)*1.5+F[1](x)*1.1+F[2](x)*.75)})};
+const mix=(...L)=>{const n=Math.max(...L.map(([a,t])=>a.length+Math.floor((t||0)*SR))),o=new Float32Array(n);for(const[a,t=0,g=1]of L){const s=Math.floor(t*SR);for(let i=0;i<a.length;i++)o[i+s]+=a[i]*g}return o};
+const pluck=(f,d=1,b=.5)=>{const n=Math.round(SR/f),l=Array.from({length:n},_n);let i=0,y=0;return synth(d,t=>{const v=l[i],w=l[(i+1)%n];y=(v+w)*.5*.996;l[i]=lerp(v,y,b);i=(i+1)%n;return v*Math.exp(-t*1.4)})};
+const tabla=(f,d=.4)=>{let p=0;const h=HP(1500);return synth(d,t=>{p+=f*(1+.5*Math.exp(-t*30))/SR;return Math.sin(p*TAU)*Math.exp(-t*9)+h(_n())*Math.exp(-t*160)*.6})};
+const SYN={
+ step:v=>{const l=LP(260+v*40),b=BP(1500+v*260,2.4),h=HP(900);return norm(synth(.17,t=>l(_n())*4*E(t,.002,.022)+b(_n())*.5*E(t,.001,.009)+h(_n())*.22*E(t-.062-v*.004,.001,.012)),.5)},
+ soft:v=>{const l=LP(420+v*60);return norm(synth(.14,t=>l(_n())*E(t,.012,.024)),.3)},
+ clunk:()=>{const B=[340,722,1130,1905].map(f=>BP(f,26)),l=LP(180);let p=0;return norm(synth(1.3,t=>{p+=(42+70*Math.exp(-t*26))/SR;const x=_n()*(E(t,.0006,.004)+.7*E(t-.058,.0006,.005));return Math.sin(p*TAU)*E(t,.002,.17)*1.1+B.reduce((s,b,i)=>s+b(x)*(3-i*.5),0)+x*.35+l(_n())*E(t,.001,.09)*1.6}),.95)},
+ down:()=>{const l=LP(700),l2=LP(240);let a=0,h=0;return norm(synth(4.6,t=>{const k=Math.exp(-t*.62);a+=(15*k+.4)/SR;h+=(104*k**.9+16)/SR;const w=.5+.5*Math.sin(a*TAU);return(l(_n(),160+800*k)*(.35+.65*w*w)*k*2+l2((h%1)*2-1)*k*k*.75)*smooth(4.6,3.2,t)}),.55)},
+ up:()=>{const l=LP(700),l2=LP(240);let a=0,h=0;return norm(synth(3,t=>{const k=1-Math.exp(-t*1.4);a+=(1+14*k)/SR;h+=(20+84*k)/SR;const w=.5+.5*Math.sin(a*TAU);return(l(_n(),160+800*k)*(.35+.65*w*w)*k*2+l2((h%1)*2-1)*k*.5)*smooth(0,.3,t)*smooth(3,2,t)}),.4)},
+ fan:()=>{const l=LP(760);let a=0;return norm(loopify(synth(4.25,t=>{const w=.5+.5*Math.sin(t*TAU*7);return l(_n())*(.55+.45*w*w)+Math.sin(t*TAU*100)*.02+Math.sin(t*TAU*50)*.03})),.3)},
+ hum:()=>norm(synth(1,t=>Math.sin(t*TAU*100)*.6+Math.sin(t*TAU*200)*.35+Math.sin(t*TAU*300)*.3+Math.sin(t*TAU*700)*.12+Math.sin(t*TAU*1100)*.07),.3),
+ plink:()=>{const f=[2130,3310,5170,7420],B=f.map(x=>BP(x,60));return norm(synth(.75,t=>{let x=0;for(const[a,g]of[[0,1],[.11,.6],[.29,.85],[.37,.5]])x+=_n()*E(t-a,.0004,.0016)*g;return B.reduce((s,b,i)=>s+b(x)*(6-i),0)+x*.25+Math.sin(t*TAU*100)*.05*(t>.3?1:0)*smooth(.75,.6,t)}),.7)},
+ rattle:v=>{const B=[BP(820+v*90,9),BP(1720+v*130,8),BP(3300,6)];return norm(synth(.13,t=>{const x=_n()*(E(t,.0006,.004)+.8*E(t-.027-v*.005,.0006,.004)+.45*E(t-.055,.0006,.005));return B[0](x)*3+B[1](x)*2.4+B[2](x)+x*.2}),.8)},
+ click:()=>{const b=BP(2600,5);return norm(synth(.05,t=>b(_n()*(E(t,.0004,.002)+.7*E(t-.014,.0004,.002)))),.4)},
+ creak:v=>{const B=[BP(410,14),BP(930+v*90,12),BP(1690,12),BP(2750,9)];let p=0;const d=1+v*.12;return norm(synth(d,t=>{const k=t/d,f=26+36*Math.sin(k*Math.PI)+18*Math.sin(t*9+v*2)+v*4;p+=f/SR;const x=p>1?(p-=1,1.4+Math.random()):0;return(B[0](x)+B[1](x)*1.5+B[2](x)*1.2+B[3](x)*.6)*Math.sin(k*Math.PI)**.6}),.75)},
+ door:()=>mix([norm(synth(.35,(()=>{const B=[BP(290,16),BP(610,14),BP(1370,12)];return t=>{const x=_n()*(E(t,.0008,.005)+.5*E(t-.09,.001,.006));return B[0](x)*2+B[1](x)*2+B[2](x)+x*.15}})()),.7)],[SYN.creak(1),.06,.55]),
+ rustle:()=>{const h=HP(1700),l=LP(6500);return norm(synth(.5,t=>l(h(_n()))*(Math.abs(Math.sin(t*17))*.6+.4)*E(t,.05,.13)),.35)},
+ puff:()=>{const l=LP(700),p=LP(110);return norm(synth(.6,t=>l(_n(),1400*Math.exp(-t*6)+150)*E(t,.004,.11)*2+p(_n())*5*E(t,.003,.06)),.6)},
+ sneeze:v=>{const k=1+v*.12,a=voice([[0,.26,'a',190*k,235*k,.45,.35],[.36,.66,'a',210*k,290*k,.7,.4]],{k:1.05}),h=BP(3100,1.2),l=LP(5200),b=synth(.5,t=>l(h(_n())*2.5+_n()*.25)*E(t,.004,.055)),u=voice([[0,.05,'i',330*k,320*k,1,.4],[.05,.4,'u',330*k,170*k,1.1,.08]],{k:1.08});return norm(mix([norm(a,.45)],[norm(b,1),.8],[norm(u,.9),.835]),.95)},
+ slap:()=>{const b=BP(1300,1.1),l=LP(300);return norm(synth(.2,t=>b(_n())*3*E(t,.0006,.014)+l(_n())*2.5*E(t,.001,.03)+_n()*.4*E(t,.0004,.004)),.95)},
+ mosq:()=>{let p=0,w=0;const b=BP(1500,1.2);return norm(loopify(synth(3.3,t=>{w+=(_n()*2-w)*.0006;p+=(590+Math.sin(t*3.1)*34+Math.sin(t*7.7)*22+w*60)/SR;const x=((p%1)*2-1)*.7+Math.sin(p*TAU*2)*.4;return b(x)*(.6+.4*Math.sin(t*2.3+1))}),.3),.3)},
+ heart:()=>{let p=0;const l=LP(130);return norm(synth(.5,t=>{p+=(46+26*Math.exp(-(t%.21)*20))/SR;return Math.sin(p*TAU)*(E(t,.008,.055)+.7*E(t-.2,.008,.06))+l(_n())*.6*E(t,.004,.03)}),.9)},
+ swing:()=>{const b=BP(700,1.6);return norm(synth(.3,t=>b(_n(),500+2400*Math.sin(Math.min(1,t/.26)*Math.PI))*Math.sin(Math.min(1,t/.3)*Math.PI)**2),.35)},
+ grab:()=>{const l=LP(500);let p=0;const s=synth(.75,t=>{p+=(150+130*Math.sin(t*46)*Math.exp(-t*4)+t*180)/SR;return Math.sin(p*TAU)*E(t-.04,.004,.17)*.7+l(_n())*3*E(t,.001,.03)});return norm(s,.85)},
+ reed:()=>{// a rude reed-pipe slide for being caught
+  let p=0,p2=0;const F=[BP(920,5),BP(1700,6),BP(2900,7)];return norm(synth(1.5,t=>{const f=t<.16?lerp(392,587,t/.16):t<.5?587+Math.sin(t*44)*16:lerp(587,196,smooth(.5,1.25,t))+Math.sin(t*38)*12;p+=f/SR;p2+=f*1.006/SR;const x=((p%1)*2-1)+((p2%1)*2-1);return(F[0](x)*1.2+F[1](x)+F[2](x)*.7)*E(t,.02,9)*smooth(1.5,1.2,t)}),.7)},
+ spark:()=>{const h=HP(1800);let e=0;return norm(synth(.6,t=>{if(Math.random()<.0035*(1-t))e=1;e*=.985;return h(_n())*e+(Math.sin(t*TAU*100)>.6?.12:-.04)*smooth(.6,.3,t)*h(_n())}),.75)},
+ ratchet:()=>{const B=[BP(1150,18),BP(2380,16)];return norm(synth(.1,t=>{const x=_n()*E(t,.0005,.004);return B[0](x)+B[1](x)+x*.1}),.4)},
+ fixed:()=>mix([SYN.clunk(),0,.6],[pluck(587,.9,1),.16,.5],[pluck(740,.9,1),.27,.5],[pluck(880,1.2,1),.38,.6]),
+ shutter:()=>{const B=[BP(480,8),BP(1240,8),BP(2500,6)],l=LP(200);return norm(synth(1.5,t=>{const r=16-t*5,x=_n()*Math.exp(-((t*r)%1)*9)*smooth(1.5,1.1,t);return B[0](x)*2+B[1](x)*1.5+B[2](x)+l(x)*3}),.6)},
+ shout:()=>{// "current poyiduchu!" from upstairs, through a ceiling
+  const h=(t0,f,d)=>{const b=BP(f,1.6);return[synth(d,t=>b(_n())*E(t,.004,d*.35)*2.4),t0]},v=voice([[0,.13,'a',300,330,1],[.17,.33,'e',330,345,.95],[.33,.38,'n',340,330,.5],[.52,.72,'o',360,400,1.1],[.72,.84,'i',400,390,.9],[.89,1.0,'u',370,350,.9],[1.1,1.62,'u',360,235,1.05]],{k:1.04});const l=LP(1500),l2=LP(2300),a=mix([v],h(0,1700,.05),h(.4,1300,.04),h(.49,900,.03),h(1.01,2900,.09));return norm(a.map(x=>l(l2(x))),.85)},
+ ohh:()=>{const L=[];for(let i=0;i<7;i++){const f=110*[1,1.9,2.2,1.2,2.6,1.6,2][i];L.push([norm(voice([[0,.5+Math.random()*.4,i%3?'o':'a',f*1.12,f*1.06,.9,.08],[.9,1.05,'o',f,f*.72,.6,.1]],{k:.95+i*.035}),.5),.15+Math.random()*.4])}const l=LP(1100),a=mix(...L);return norm(a.map(x=>l(x)),.6)},
+ cheer:()=>{const L=[];for(let i=0;i<9;i++){const f=130*[1,1.9,2.2,1.2,2.6,1.6,2,2.9,1.4][i];L.push([norm(voice([[0,.22,'i',f,f*1.25,.8],[.22,1.3+Math.random()*.6,'e',f*1.3,f*1.05,1,.08]],{k:.95+i*.03}),.5),Math.random()*.35])}const b=BP(1500,1.1);L.push([norm(synth(3.2,t=>b(_n())*(Math.random()<.004?6:.2)*smooth(3.2,1.4,t)),.7),.5]);const cl=synth(3,()=>0);for(let k=0;k<70;k++){const s=Math.floor((.4+Math.random()*2.3)*SR);for(let i=0;i<900&&s+i<cl.length;i++)cl[s+i]+=_n()*Math.exp(-i/170)*.35}const bb=BP(1250,1.3);L.push([cl.map(x=>bb(x)),0,1.6]);return norm(mix(...L),.8)},
+ win:()=>norm(mix(...[[523,0],[659,.14],[784,.28],[1047,.42],[784,.62],[1047,.76],[1319,.9]].map(([f,t])=>[pluck(f/2,1.5,1),t,.6]),...[0,.14,.28,.42,.62,.76,.9].map((t,i)=>[tabla(i%2?210:120),t,.6]),[tabla(90,.7),1.05,.8]),.85),
+ lose:()=>norm(mix(...[[392,0],[370,.3],[349,.6],[294,.95]].map(([f,t],i)=>{let p=0;const F=[BP(600,4),BP(1300,5)];return[norm(synth(i===3?1.1:.27,s=>{p+=f/2*(1+(i===3?Math.sin(s*32)*.03:0))/SR;const x=(p%1)*2-1;return(F[0](x)+F[1](x)*.7)*E(s,.02,i===3?.5:.4)}),.6),t]}),[tabla(80,.6),.95,.8]),.8),
+ tick:()=>{const b=BP(1900,18);return norm(synth(.06,t=>b(_n()*E(t,.0004,.002))),.45)},
+ switch:()=>{const B=[BP(1500,7),BP(640,6)];return norm(synth(.09,t=>{const x=_n()*(E(t,.0004,.003)+.6*E(t-.02,.0004,.003));return B[0](x)*2+B[1](x)*2+x*.2}),.6)},
+ dog:()=>{const L=[];for(const[t,g]of[[0,1],[.32,.9],[.95,.7]])L.push([norm(voice([[0,.05,'u',260,520,1,.3],[.05,.17,'a',520,250,1.2,.35]],{k:.85}),.8),t,g]);const l=LP(1300);return norm(mix(...L).map(x=>l(x)),.6)},
+ cooker:()=>{const b=BP(2700,14),h=HP(2500);return norm(synth(1.9,t=>(b(_n(),2550+200*smooth(0,.4,t))*4+h(_n())*.4)*smooth(0,.25,t)*smooth(1.9,1.4,t)),.4)},
+ horn:()=>{let p=0,q=0;const l=LP(900);return norm(synth(.9,t=>{p+=415/SR;q+=521/SR;const g=(t<.22||t>.34&&t<.8)?1:0;return l(((p%1)*2-1+(q%1)*2-1)*g)}),.4)},
+ crick:()=>norm(loopify(synth(5.25,t=>{let s=0;for(const[f,r,o,g]of[[4300,2.9,0,1],[4720,2.3,.4,.7],[3950,3.7,.7,.5]]){const c=(t*r+o)%1,b=c<.5?Math.max(0,Math.sin(c*TAU*6))**2:0;s+=Math.sin(t*TAU*f)*b*g}return s})),.2),
+ drone:()=>{const f=[55,82.5,110.3,54.6];return norm(loopify(synth(8.5,t=>f.reduce((s,x,i)=>{let y=0;for(let h=1;h<9;h++)y+=Math.sin(t*TAU*x*h+i*h)*(.5+.5*Math.sin(t*(.5+i*.13)+h*.8))/h;return s+y},0)),1),.5)}};
+const VAR={step:4,soft:3,rattle:3,creak:3,sneeze:3};
+class Sound{
+ constructor(){this.vol=+(localStorage.pc_vol??70);this.b={};this.ready=false;this.src={};this.ear={x:15,z:11,yaw:0}}
+ async start(){if(this.c){this.c.resume();return}const c=this.c=new(window.AudioContext||webkitAudioContext)({sampleRate:SR});this.out=c.createDynamicsCompressor();this.out.threshold.value=-14;this.out.ratio.value=5;this.out.attack.value=.004;this.out.release.value=.18;this.g=c.createGain();this.g.gain.value=(this.vol/100)**1.6;this.out.connect(this.g).connect(c.destination);
+  this.rev=c.createConvolver();const n=SR*1.5|0,ir=c.createBuffer(2,n,SR);for(let k=0;k<2;k++){const d=ir.getChannelData(k),l=LP(3200);for(let i=0;i<n;i++)d[i]=l(_n(),3800*Math.exp(-i/n*2)+300)*Math.exp(-i/n*5.2)*(i<300?i/300:1)}this.rev.buffer=ir;this.rg=c.createGain();this.rg.gain.value=.9;this.rev.connect(this.rg).connect(this.out);
+  for(const k in SYN){const m=VAR[k]||1;this.b[k]=[];for(let v=0;v<m;v++){const a=SYN[k](v),b=c.createBuffer(1,a.length,SR);b.copyToChannel(a,0);this.b[k].push(b)}await new Promise(r=>setTimeout(r))}this.ready=true;this.loops()}
+ volume(v){this.vol=v;localStorage.pc_vol=v;if(this.g)this.g.gain.setTargetAtTime((v/100)**1.6,this.c.currentTime,.03)}
+ loop(k,g=0,f){const c=this.c,s=c.createBufferSource(),a=c.createGain(),l=c.createBiquadFilter();s.buffer=this.b[k][0];s.loop=true;l.frequency.value=f||20000;a.gain.value=g;s.connect(l).connect(a).connect(this.out);s.start();return{s,a,l,to:(v,t=.2)=>a.gain.setTargetAtTime(v,c.currentTime,t)}}
+ loops(){this.L={fan:this.loop('fan'),hum:this.loop('hum'),crick:this.loop('crick',.1),drone:this.loop('drone',0,220),mosq:this.loop('mosq')}}
+ // o: x,z (where), v (volume), r (how far it carries), rate
+ play(k,o={}){if(!this.ready||this.c.state!=='running')return;const c=this.c,s=c.createBufferSource(),g=c.createGain();s.buffer=pick(this.b[k]);s.playbackRate.value=(o.rate||1)*(o.x===undefined?1:.97+Math.random()*.06);let v=o.v??1,tail=.12;s.connect(g);const t=c.currentTime+(o.delay||0);if(o.x!==undefined){const e=this.ear,dx=o.x-e.x,dz=o.z-e.z,d=hyp(dx,dz),far=o.r||9;const clear=d<.6||sees(e.x,e.z,1.5,o.x,o.z,1.3,WBOX);v*=1/(1+(d/far*2.6)**2);if(v<.004)return;const l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=clear?clamp(15000-d*520,2500,15000):clamp(2300-d*55,650,2300);if(!clear)v*=.62;const p=c.createStereoPanner(),cy=Math.cos(e.yaw),sy=Math.sin(e.yaw),rt=(dx*cy-dz*sy)/Math.max(d,.8),fw=(-dx*sy-dz*cy)/Math.max(d,.8);p.pan.value=clamp(rt*.85*smooth(0,1.2,d),-.9,.9);if(fw<0)l.frequency.value*=.7;g.connect(l).connect(p).connect(this.out);tail=clamp(.14+d*.035+(clear?0:.12),0,.75);const w=c.createGain();w.gain.value=tail;p.connect(w).connect(this.rev)}else{g.connect(this.out);const w=c.createGain();w.gain.value=o.wet??.1;g.connect(w).connect(this.rev)}g.gain.value=v;s.start(t)}
+}
