@@ -1,5 +1,5 @@
 // Rooms: the host's browser runs the round and passes everyone's position on. PeerJS's free public service only introduces the browsers.
-const MAXP=6,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',PRE='power-cut-1-';
+const MAXP=6,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',PRE='power-cut-2-';
 const cleanName=(n,d)=>String(n||'').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu,'').trim().slice(0,14)||d;
 class Net{
  constructor(on){this.on=on;this.reset()}
