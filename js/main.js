@@ -272,7 +272,9 @@ function spring(dt,x,y,z,yaw,pitch,hgt,arm,side){const c=Math.cos(yaw),s=Math.si
  me.side=damp(me.side??side,side,6,dt);let k=reach(x,Y,z,x+c*me.side,Y+.06,z-s*me.side,.16);const sx=x+c*me.side*k,sz=z-s*me.side*k,sy=Y+.06;fwd.set(-s*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch));
  const A2=arm*(1-.22*smooth(.35,1,-pitch)-.25*smooth(.3,1,pitch));let t=A2*reach(sx,sy,sz,sx-fwd.x*A2,sy-fwd.y*A2,sz-fwd.z*A2,.17);
  const g=ground(sx,sz,Math.max(0,sy-1.2));if(sy-fwd.y*t<g+.16&&fwd.y>.01)t=Math.min(t,Math.max(.1,(sy-g-.16)/fwd.y));
- me.arm=t<me.arm?damp(me.arm,t,38,dt):damp(me.arm,t,3.6,dt);if(me.arm>t+.05)me.arm=t+.05;if(!(me.arm>=0))me.arm=t;const T=Math.min(me.arm,t+.0);cam.position.set(sx-fwd.x*T,sy-fwd.y*T,sz-fwd.z*T);return T}
+ // squeezed against a wall: rise above the shoulder and look over it
+ {const w=.42*smooth(.62,.2,t/A2),r=w>.01?w*reach(sx,sy,sz,sx,sy+w,sz,.14):0;me.lift=damp(me.lift||0,r,7,dt)}
+ me.arm=t<me.arm?damp(me.arm,t,38,dt):damp(me.arm,t,3.6,dt);if(me.arm>t+.05)me.arm=t+.05;if(!(me.arm>=0))me.arm=t;const T=Math.min(me.arm,t+.0);cam.position.set(sx-fwd.x*T,sy-fwd.y*T+me.lift,sz-fwd.z*T);return T+me.lift*.6}
 let body=null;
 // your own body turns see-through when the camera is pushed right up against it
 function ghost(k){const f=folk[myId];if(!f)return;const p=f.p;if(p.fade){p.fade(k);return}f.p.g.visible=f.p.g.visible&&k>.06;const m=p.mat;if(!m||!f.p.g.visible)return;if(k<.98&&!m.alphaHash){m.alphaHash=true;m.needsUpdate=true}m.opacity=k}

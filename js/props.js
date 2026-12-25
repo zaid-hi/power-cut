@@ -14,6 +14,8 @@ const Props={g:{},mat:null,cut:null,ready:false,
    const e=this.g[k]||(this.g[k]={L:[],s:[0,0,0],lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9]});e.L.push({cut,pos,nor,uv,idx:g.index.array});for(let i=0;i<pos.length;i++){const a=i%3;if(pos[i]<e.lo[a])e.lo[a]=pos[i];if(pos[i]>e.hi[a])e.hi[a]=pos[i]}e.s=e.hi.map((h,a)=>h-e.lo[a])});
   this.ready=true;cb(1)},
  get(name){const g=new THREE.Group,b=new Geo;b.prop(name,0,0,0,0);b.build(g);return g},
+ // where a rack's boards really are, as fractions of its height: heights with a lot of upward-facing surface
+ shelves(n){const e=this.g[n];if(!e)return[];if(e.sh)return e.sh;const B=new Float32Array(200),h=e.s[1],lo=e.lo[1];for(const{pos:p,idx:I}of e.L)for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,A=Math.hypot(nx,ny,nz);if(ny>A*.8)B[Math.min(199,((p[a+1]+p[b+1]+p[c+1])/3-lo)/h*200|0)]+=A/2}const F=e.s[0]*e.s[2],o=[];for(let i=0;i<186;i++){const A=B[i]+(B[i+1]||0)+(B[i+2]||0);if(A>F*.35){let j=i;while(j<i+6&&B[j+1]>B[j]*.05)j++;const y=(j+1)/200;if(!o.length||y-o[o.length-1]>.1)o.push(y);else o[o.length-1]=y;i=j+2}}return e.sh=o},
  size(n){return this.g[n]?this.g[n].s:[1,1,1]}};
 
 // box with narrow bevelled edges: 24 points, face normals, so every edge catches light
@@ -136,7 +138,7 @@ function genBody(g){const P='paintedMetal',R='rustMetal',S='steel',B='rubber',GR
  // lifting frame of angle iron, one bar bent
  for(const x of[-.63,.63])for(const z of[-.32,.32])g.box(R,x,.6,z,.028,.95,.028,0x7a5a42,{b:.003});for(const z of[-.32,.32])g.box(R,0,1.075,z,1.29,.028,.028,0x7a5a42,{b:.003,rz:z>0?.012:0});for(const x of[-.63,.63])g.box(R,x,1.075,0,.028,.028,.64,0x7a5a42,{b:.003});
  // work lamp pole, cable down
- g.cyl(R,.63,1.05,-.32,.63,1.86,-.32,.014,0x5a4a3c,{n:8});g.tube(B,[[.63,1.82,-.3],[.65,1.5,-.35],[.62,1.2,-.33],[.55,.95,-.12]],.006,0x111111,{n:5});g.at(.6,1.86,-.27,.55,g=>{g.lathe(P,0,0,0,[[.035,.09],[.05,.08],[.06,.03],[.125,-.03],[.128,-.036]],0x44483c,{n:18});g.lathe('enamel',0,0,0,[[.12,-.03],[.055,.026],[.03,.03]],0xbdb59c,{n:18});for(let i=0;i<6;i++){const a=i/6*TAU;g.tube(S,[[Math.cos(a)*.12,-.035,Math.sin(a)*.12],[Math.cos(a)*.1,-.09,Math.sin(a)*.1],[0,-.12,0]],.0025,0x8a8272,{n:4,seg:6})}},.75);
+ g.cyl(R,.63,1.05,-.32,.63,1.86,-.32,.014,0x5a4a3c,{n:8});g.tube(B,[[.63,1.82,-.3],[.65,1.5,-.35],[.62,1.2,-.33],[.55,.95,-.12]],.006,0x111111,{n:5});g.at(.6,1.86,-.27,.55,g=>{g.lathe(P,0,0,0,[[.035,.09],[.05,.08],[.06,.03],[.125,-.03],[.128,-.036]],0x44483c,{n:18});g.lathe('enamel',0,0,0,[[.12,-.03],[.055,.026],[.03,.03]],0x5e594c,{n:18});for(let i=0;i<6;i++){const a=i/6*TAU;g.tube(S,[[Math.cos(a)*.12,-.035,Math.sin(a)*.12],[Math.cos(a)*.1,-.09,Math.sin(a)*.1],[0,-.12,0]],.0025,0x8a8272,{n:4,seg:6})}},.75);
  // warning lamp cage
  g.cyl(R,.5,1.08,-.02,.5,1.1,-.02,.038,0x3a3835,{n:12});for(let i=0;i<4;i++){const a=i/4*TAU+.4;g.tube(S,[[.5+Math.cos(a)*.035,1.1,-.02+Math.sin(a)*.035],[.5+Math.cos(a)*.034,1.15,-.02+Math.sin(a)*.034],[.5,1.18,-.02]],.0025,0x8a8272,{n:4,seg:5})}
  for(let i=0;i<5;i++)g.box(R,-.55+i*.3+r()*.05,.145,.3+r()*.02,.03,.008,.03,0x4a3a2c,{ry:r()*3})}

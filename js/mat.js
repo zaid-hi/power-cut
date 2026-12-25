@@ -102,11 +102,10 @@ if(uFx.x>0.){bool flat_=abs(fxN.y)>.6;vec2 nq=flat_?vWP.xz:abs(fxN.x)>abs(fxN.z)
  normal=normalize(mix(normal,normalize(vNormal)*(gl_FrontFacing?1.:-1.),fxWet*.68*(1.-fxPud)));
 }else if(uFx.y>0.){fxWet=clamp(uFx.y*fxE.r,0.,1.);diffuseColor.rgb*=mix(1.,.62,fxWet*(1.-metalnessFactor));
 #ifdef PPL
-float wk=step(uHole,-.5);
+roughnessFactor=mix(roughnessFactor,max(uHole<-.5?.34:.40,roughnessFactor*.74),fxWet);
 #else
-float wk=0.;
+roughnessFactor=mix(roughnessFactor,max(.16,roughnessFactor*.45),fxWet);
 #endif
-roughnessFactor=mix(roughnessFactor,max(mix(.16,.34,wk),roughnessFactor*mix(.45,.74,wk)),fxWet);
 }
 if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),0.);if(fxTank)fxCau=.25+4.*fxCaustic(vWP.xz+vWP.y*vec2(.35,.5),uTime);}
 `,FX_LIGHT=`
@@ -148,7 +147,7 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
  vec3 env=reflectedLight.indirectSpecular*Ls*2.4*ao;
 #if FXQ>0
  // the mirrored picture of the scene: sharp in puddles, blurred on wet floor
- if(uReflP.y>0.&&fxN.y>.9&&abs(vWP.y-uReflP.x)<.07&&!fxTank){float k=max(fxPud,smoothstep(.62,.16,roughnessFactor)*.9);if(k>.02){vec4 rp=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);vec2 ru=rp.xy/rp.w+(N.xz-fxN.xz)*vec2(.09,.09);
+ if(uReflP.y>0.&&fxN.y>.9&&abs(vWP.y-uReflP.x)<.07&&!fxTank){float k=max(fxPud,smoothstep(.62,.16,roughnessFactor)*.9)*(uReflP.x<1.?smoothstep(3.,1.2,length(max(max(vec2(10.,8.)-vWP.xz,vWP.xz-vec2(20.,14.)),0.))):smoothstep(.35,1.,fxE.r));if(k>.02){vec4 rp=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);vec2 ru=rp.xy/rp.w+(N.xz-fxN.xz)*vec2(.09,.09);
   vec3 rc=textureLod(uRefl,ru,clamp((roughnessFactor-.045)*13.,0.,6.)).rgb;float fr=mix(.12,1.,pow(1.-nv,3.4))*mix(.75,1.,fxPud);env=mix(env,rc*fr*uReflP.y,k);ind*=1.-fr*k*.6;}}
 #endif
  vec3 sp=S*F*ao+env;
