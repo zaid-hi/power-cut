@@ -47,7 +47,7 @@ class Host{
  act(id,a){const G=this.G,P=G.pl[id],p=this.pos[id];if(!P||!p||!a||typeof a!=='object'||G.ph!=='hide'&&G.ph!=='dark'||P.role==='watch')return;const i=a.i|0,K=P.role==='seek';if(K&&(G.ph!=='dark'||this.stunT[id]>0)&&a.a!=='let')return;
   switch(a.a){
   case'let':this.stop(id);break;
-  case'hold':if(this.can(id,a.k,i)){const h=this.hold[id];if(h&&h.k===a.k&&h.i===i)return;this.stop(id);this.hold[id]={k:a.k,i,p:0};this.skT[id]=3+Math.random()*4;if(a.k==='gen'){const g=this.gen(i);if(g.k){g.k=0}}P.ac={k:a.k,i,p:0};this.push()}break;
+  case'hold':if(this.can(id,a.k,i)){const h=this.hold[id];if(h&&h.k===a.k&&h.i===i)return;this.stop(id);this.hold[id]={k:a.k,i,p:0};this.skT[id]=(a.k==='gen'&&!p.sk1?6.5:3)+Math.random()*(p.sk1?4:2.5);if(a.k==='gen'){p.sk1=1;const g=this.gen(i);if(g.k){g.k=0}}P.ac={k:a.k,i,p:0};this.push()}break;
   case'skill':this.answer(id,clamp(a.ok|0,0,2));break;
   case'spot':if(K)return;if(i<0){this.leave(id);return}{const s=SPOTS[i];if(!s||!UP(P)||P.spot>=0||!same(s.y,p.y)||boxDist(s.b,p.x,p.z)>1.7||this.inSpot(i)>=0)return;this.stop(id);P.spot=i;p.fl=0;this.out.ev({t:'enter',i,by:id});this.noise('creak',id,s.x,s.y,s.z,{q:1});for(const b in this.bots)this.bots[b].sawEnter(id,i);this.push()}break;
   case'drop':{const l=PALS[i];if(K||!l||G.pal[i]||!UP(P)||P.spot>=0||!same(l.y,p.y)||boxDist(l.b,p.x,p.z)>1.7)return;this.stop(id);G.pal[i]=1;dyn(G);this.out.ev({t:'drop',i,by:id});this.noise('thud',id,l.x,l.y,l.z);
@@ -61,7 +61,7 @@ class Host{
  gen(i){return this.G.gen.find(g=>g.i===i)}
  inSpot(i){for(const k in this.G.pl)if(this.G.pl[k].spot===i)return+k;return-1}
  // may this player do (or go on doing) this now
- can(id,k,i){const G=this.G,P=G.pl[id],p=this.pos[id],K=P.role==='seek';if(G.ph!=='dark')return false;
+ can(id,k,i){const G=this.G,P=G.pl[id],p=this.pos[id],K=P.role==='seek';if(G.ph!=='dark'&&!(G.ph==='hide'&&k==='gen'&&!K))return false;
   if(K){if(!BAD.includes(k))return false;const c=this.load(id);if(k==='hook'){const h=HOOKS[i];return c>=0&&!!h&&same(h.y,p.y)&&Math.min(hyp(h.x-p.x,h.z-p.z),hyp(h.fx-p.x,h.fz-p.z))<1.7&&!this.onHook(i)}if(c>=0)return false;
    if(k==='close'){const h=G.hatch&&G.hatch.on&&HATCHES[G.hatch.i];return!!h&&same(h.y,p.y)&&hyp(h.x-p.x,h.z-p.z)<1.8}
    if(k==='break'){const l=PALS[i];return!!l&&G.pal[i]===1&&same(l.y,p.y)&&boxDist(l.b,p.x,p.z)<1.5}

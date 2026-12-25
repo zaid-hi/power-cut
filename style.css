@@ -59,10 +59,10 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{f
 #who{list-style:none}#who li{display:grid;grid-template-columns:30px 1fr auto;gap:0 10px;align-items:center;padding:4px 0;position:relative}#who svg{width:30px;height:30px;fill:none;stroke:var(--bone);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}#who p{font-weight:600;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#who small{display:block;font-weight:400;font-size:14.5px;color:#adb5b3;line-height:1.1}
 #who li.hurt svg{stroke:#e0a06a}#who li.down svg,#who li.carry svg,#who li.hook svg{stroke:#e58a3e}#who li.hook small,#who li.down small,#who li.carry small{color:#e0a06a}#who li.dead,#who li.out,#who li.watch{opacity:.46}
 #who .hs{display:flex;gap:3px}#who .hs i{width:4px;height:14px;background:rgba(207,210,203,.2)}#who .hs i.on{background:var(--rust)}#who .bar{grid-column:2/4;height:3px;background:rgba(207,210,203,.2);margin-top:3px;display:none}#who .bar i{display:block;height:100%;background:#e58a3e}#who li.bared .bar{display:block}
-#keys{position:absolute;right:clamp(22px,2.5vw,48px);bottom:clamp(20px,3.4vh,40px);display:none}
+#keys{position:absolute;right:clamp(22px,2.5vw,48px);top:clamp(20px,3.4vh,40px);font-size:15.5px;color:#a9b0ae;opacity:.72}#keys[hidden]{display:none}#keys div{display:flex;gap:10px;align-items:baseline;margin-bottom:7px}#keys dt{min-width:58px;text-align:right}#keys dd{margin:0}
 /* loading */
 #load{position:fixed;inset:0;background:#050708;z-index:9;display:grid;align-items:end;padding:clamp(28px,8vh,84px) clamp(28px,5.4vw,104px)}#load h1{font-size:clamp(60px,8vw,120px);margin-bottom:26px}#lbar{height:2px;background:#1c2223;width:min(560px,80vw)}#lbar i{display:block;height:100%;width:0;background:var(--bone);transition:width .2s}#lm{color:var(--ash);margin-top:12px}#lt{color:#5f696b;max-width:46ch;margin-top:2px;min-height:1.5em}body:not(.loading) #load{display:none}
-.m-play:not(.panelled){cursor:none}
+.m-play:not(.panelled):not(.unheld){cursor:none}
 @media(max-height:640px){h1{font-size:64px}.view{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #quiet{display:none;position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;padding:8px 16px;background:rgba(5,7,8,.82);border-left:3px solid var(--rust);font:600 19px/1.2 var(--cap);margin:0}

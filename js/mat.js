@@ -55,7 +55,7 @@ void RE_Direct_FX(const in IncidentLight dl0,const in vec3 gp,const in vec3 gn,c
  float nl=dot(gn,dl.direction),wr=max(0.,(nl+.45)/1.45);wr=wr*wr-max(0.,nl)*.5;
  float fw=pow(clamp(dot(gv,-normalize(dl.direction+gn*.25)),0.,1.),4.);
  vec3 body=mix(vec3(.35),material.diffuseColor,.75);
- rl.directDiffuse+=dl.color*uSss.rgb*uSss.a*(body*max(0.,wr)*.16*(1.-uThin)+body*(max(0.,-nl)*.3*mix(.12,.8,uThin)+fw*mix(.10,.42,uThin)));
+ rl.directDiffuse+=dl.color*uSss.rgb*uSss.a*(body*max(0.,wr)*.26*(1.-uThin)+body*(max(0.,-nl)*.3*mix(.12,.8,uThin)+fw*mix(.10,.42,uThin)));
 #endif
 }
 #undef RE_Direct
@@ -120,7 +120,7 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
  // light bounced off the tank's water on to walls and pillars round it
  if(uFx.w>.5&&!fxOut){if(fxTank){L*=(.3+1.6*fxCau)*2.6;}
   else{vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),0.);float de=length(e);if(de<4.2&&vWP.y<3.3){vec2 cc=vec2((uTank.x+uTank.z)*.5,(uTank.y+uTank.w)*.5)-vWP.xz;float fc=max(0.,dot(normalize(vec3(cc.x,-.8-vWP.y*.6,cc.y)),fxN)*.8+.2);
-   vec2 cp=abs(fxN.y)>.6?vWP.xz*.8:vec2(abs(fxN.x)>abs(fxN.z)?vWP.z:vWP.x,vWP.y*1.35);float cv=fxCaustic(cp*1.15,uTime*1.25);L+=cv*fc*pow(1.-de/4.2,1.5)*(fxN.y>.7?.12:1.)*(vec3(.45,.66,.92)*w.z*.75+vec3(1.,.86,.62)*uTankT*1.6);}}}
+   vec2 cp=abs(fxN.y)>.6?vWP.xz*.8:vec2(abs(fxN.x)>abs(fxN.z)?vWP.z:vWP.x,vWP.y*1.35);float cv=fxCaustic(cp*1.15,uTime*1.25);L+=cv*fc*pow(1.-de/4.2,1.5)*(fxN.y>.7?.35:1.)*(vec3(.45,.66,.92)*w.z*1.2+vec3(1.,.86,.62)*uTankT*1.6);}}}
  // broad highlight from where the baked light comes from
 #if FXQ>0
  vec3 H=normalize(dir+V);float nh=max(0.,dot(N,H)),q=nh*nh*(a2-1.)+1.;S+=Ls*min(6.,a2/(q*q))*.20*max(0.,dot(N,dir));
@@ -136,14 +136,14 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
 #if FXQ>0
  // the mirrored picture of the scene: sharp in puddles, blurred on wet floor
  if(uReflP.y>0.&&fxN.y>.9&&abs(vWP.y-uReflP.x)<.07&&!fxTank){float k=max(fxPud,smoothstep(.62,.16,roughnessFactor)*.9);if(k>.02){vec4 rp=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);vec2 ru=rp.xy/rp.w+(N.xz-fxN.xz)*vec2(.09,.09);
-  vec3 rc=textureLod(uRefl,ru,clamp((roughnessFactor-.045)*13.,0.,6.)).rgb;float fr=mix(.07,1.,pow(1.-nv,3.4))*mix(.75,1.,fxPud);env=mix(env,rc*fr*uReflP.y,k);ind*=1.-fr*k*.6;}}
+  vec3 rc=textureLod(uRefl,ru,clamp((roughnessFactor-.045)*13.,0.,6.)).rgb;float fr=mix(.12,1.,pow(1.-nv,3.4))*mix(.75,1.,fxPud);env=mix(env,rc*fr*uReflP.y,k);ind*=1.-fr*k*.6;}}
 #endif
  vec3 sp=S*F*ao+env;
  float rim=pow(1.-nv,3.2);vec3 rl=(vec3(.42,.66,1.)*(.10+l.b*1.1)*w.z+vec3(.8,1.,.9)*l.r*w.x*.5+vec3(1.,.55,.2)*l.g*w.y*.8);
  ind+=rl*rim*uFx.z*uRim*1.5*(.35+.65*smoothstep(-.6,.9,N.y+.35*dot(N.xz,vec2(-.3,-.4))))*2.1*(.35+diffuseColor.rgb*1.6);
  reflectedLight.indirectDiffuse=ind;reflectedLight.indirectSpecular=sp;}
 `,FX_END=`
- if(fxTank){float dp=max(0.,.012-vWP.y);vec3 vv=normalize(cameraPosition-vWP);float pth=dp*(1.+1./max(.35,vv.y));vec3 ab=exp(-vec3(.80,.30,.36)*pth);outgoingLight=outgoingLight*ab+vec3(.012,.030,.030)*(1.-ab)*fxLum(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)*4.;}
+ if(fxTank){float dp=max(0.,.012-vWP.y);vec3 vv=normalize(cameraPosition-vWP);float pth=dp*(1.+1./max(.35,vv.y));vec3 ab=exp(-vec3(.45,.18,.22)*pth);outgoingLight=outgoingLight*ab+vec3(.012,.030,.030)*(1.-ab)*fxLum(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)*4.;}
  outgoingLight=min(outgoingLight,vec3(28.));
 `;
 const _lit=new Set;let _fxKeys=0;
@@ -218,7 +218,7 @@ const SURF={
  plasterDamp:{t:'damp',m:2.6,r:1,noise:.8,wet:1},plasterPeel:{t:'peel',m:2.2,r:1,noise:.8,wet:1,mask:1},paintWall:{t:'paint',m:2.4,r:1,noise:1,wet:1},dado:{t:'dado',m:2.2,r:.8,noise:.9,wet:1,mask:1},ceiling:{t:'ceil',m:3,r:1,noise:.9,wet:.8},
  floorMosaic:{t:'mosaic',m:1.7,r:.85,noise:.9,wet:1},floorCheck:{t:'check',m:1.8,r:.85,noise:.9,wet:1},floorRed:{t:'red',m:2,r:.85,noise:.9,wet:1},concrete:{t:'conc',m:2.4,r:1,noise:.9,wet:1},concreteWet:{t:'conc',m:2.4,r:.9,noise:1,wet:1.45},terrace:{t:'terr',m:3,r:1,noise:1,wet:1.15},brick:{t:'brick',m:1.8,r:1,noise:.8,wet:1},stone:{t:'stone',m:1.6,r:.95,noise:.8,wet:1.1},
  woodOld:{t:'plank',m:1.5,r:1,noise:.6,wet:.8},woodDark:{t:'wood',m:1.3,r:.85,noise:.5,wet:.7},rustMetal:{t:'rust',m:1.1,r:.95,noise:.4,wet:.8,rim:.4},paintedMetal:{t:'pmetal',m:1.2,r:.95,noise:.5,wet:.8,mask:1,rim:.4},
- steel:{c:0x9aa0a4,r:.38,me:.95,noise:.6,wet:.7,rim:.4},chrome:{c:0xd8dcde,r:.16,me:1,noise:.3,wet:.5,rim:.4},cloth:{t:'cloth',m:.55,r:1,noise:.35,wet:.8,rim:.5},clothThin:{t:'cloth',m:.55,r:1,noise:.35,wet:.6,rim:.6,double:1,sss:{color:0xfff0dc,strength:1.5,thin:1}},
+ steel:{c:0x9aa0a4,r:.38,me:.95,noise:.6,wet:.7,rim:.4},chrome:{c:0xd8dcde,r:.16,me:1,noise:.3,wet:.5,rim:.4},cloth:{t:'cloth',m:.55,r:1,noise:.35,wet:.8,rim:.5},clothThin:{t:'cloth',m:.55,r:1,noise:.35,wet:.15,rim:.6,double:1,sss:{color:0xfff0dc,strength:1.5,thin:1}},
  leather:{t:'leather',m:.8,r:.8,noise:.3,wet:.7,rim:.5},plastic:{c:0xffffff,r:.48,noise:.55,wet:.7,rim:.4},rubber:{c:0x1b1c1d,r:.72,noise:.4,wet:.8,rim:.5},glassDirty:{c:0x9fb4b4,r:.16,noise:.5,wet:.6,rim:.5,glass:1},paper:{c:0xe8dfc8,r:.93,noise:.7,wet:.3,sss:{color:0xffe6bc,strength:.8,thin:1}},
  skin:{c:0x9a6246,r:.48,noise:0,wet:.8,rim:1,sss:{color:0xffb494,strength:.6,thin:.2}},enamel:{c:0xf0ede2,r:.2,noise:.6,wet:.6,rim:.3},leaf:{c:0x3f6a34,r:.45,noise:.2,wet:1,rim:.5,double:1,sss:{color:0xb6ff4a,strength:1.4,thin:1}}};
 const FXTX={};   // name -> {c,n,a}

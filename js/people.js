@@ -86,7 +86,7 @@ function gait(P,set,v,ph,t,idle){const G=GAIT[set];let i=0;while(i<G.length-2&&v
 
 class Person{
  constructor(scene,o,killer){this.o=o;this.k=!!killer;const R=this.R=People.r[killer?'k':'p'+o%6],F=this.F=!killer&&!!FOLK_F[o%6],g=this.g=new THREE.Group;scene.add(g);g.rotation.order='YXZ';this.sc=killer?1.1:[1,.98,1.01,.97,.985,.965][o%6];
-  this.mat=skinMat(R,killer?{two:1,rim:.15,sss:{color:0x3a3426,strength:.15}}:{sss:{color:0xb8462c,strength:.5},rim:.22,two:o%6===3||o%6===1||o%6===5});this.rig=new Rig(R,this.mat);g.add(this.rig.m);g.scale.setScalar(this.sc);
+  this.mat=skinMat(R,killer?{two:1,rim:.34,sss:{color:0x3a3426,strength:.15}}:{sss:{color:0xc04c30,strength:.9,thin:.2},rim:.48,two:o%6===3||o%6===1||o%6===5});this.rig=new Rig(R,this.mat);g.add(this.rig.m);g.scale.setScalar(this.sc);
   this.P=new Pose;this.S={};this.w={};this.ph=Math.random();this.v=0;this.hu=0;this.t0=Math.random()*50;this.yaw=null;this.yr=0;this.mv=0;this.ls='';this.ts=0;this.vt=9;this.sw=9;this.fr=0;this.lx=0;this.ly=0;this.nt=0;this.px=null;this.br=0;
   this.mz=new THREE.Vector3;this.dir=new THREE.Vector3(0,0,-1);this.hand={L:new THREE.Matrix4,R:new THREE.Matrix4};if(this.k&&typeof dressKiller==='function')dressKiller(this)}
  pose(n){return this.S[n]||(this.S[n]=new Pose)}

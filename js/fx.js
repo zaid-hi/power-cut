@@ -128,7 +128,7 @@ void main(){vec2 e=vUv-.5;float r2=dot(e,e);vec2 ca=e*r2*uCA;vec4 c0=textureLod(
    .replace('#include <normal_fragment_maps>',`vec2 wp=vWP.xz;float e=.035;
 #define WV(q) (texture2D(uNoise,(q)*.23+uTime*vec2(.011,.017)).r*.6+texture2D(uNoise,(q)*.61-uTime*vec2(.021,.013)).g*.3)
 float w0=WV(wp);vec2 sl=vec2(WV(wp+vec2(e,0.))-w0,WV(wp+vec2(0.,e))-w0)/e*.045;sl+=fxRings(wp,uTime)*.15+fxRings(wp*1.7+3.1,uTime*1.13)*.08;vec3 wN=normalize(vec3(-sl.x,1.,-sl.y));normal=normalize((viewMatrix*vec4(wN,0.)).xyz);`)
-   .replace('#include <opaque_fragment>',`vec3 V=normalize(cameraPosition-vWP);float nv=max(.0,dot(wN,V)),F=.06+.94*pow(1.-nv,3.3);vec4 l=fxLM(wp,0.);vec3 Lc=vec3(.9,1.,.88)*l.r*uTube+(vec3(1.,.5,.16)*l.g*uLamp+vec3(.4,.56,.84)*l.b*uMoon*.58)*(1.-uDark);
+   .replace('#include <opaque_fragment>',`vec3 V=normalize(cameraPosition-vWP);float nv=max(.0,dot(wN,V)),F=.12+.88*pow(1.-nv,3.3);vec4 l=fxLM(wp,0.);vec3 Lc=vec3(.9,1.,.88)*l.r*uTube+(vec3(1.,.5,.16)*l.g*uLamp+vec3(.4,.56,.84)*l.b*uMoon*.58)*(1.-uDark);
  vec3 rf=reflectedLight.indirectSpecular/max(F,.05)*Lc*1.5;if(uReflP.y>0.){vec4 q=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);rf=textureLod(uRefl,q.xy/q.w+wN.xz*vec2(.32,.32)*clamp(3./q.w,.15,1.),.4).rgb;}
  float mu=.12;outgoingLight=min(reflectedLight.directSpecular,vec3(24.))+rf*F+vec3(.020,.045,.042)*Lc*mu*2.;diffuseColor.a=clamp(F+mu*(1.-F),0.,1.);
 #include <opaque_fragment>`)};
