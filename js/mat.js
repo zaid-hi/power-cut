@@ -107,6 +107,7 @@ roughnessFactor=mix(roughnessFactor,max(uHole<-.5?.34:.40,roughnessFactor*.74),f
 roughnessFactor=mix(roughnessFactor,max(.16,roughnessFactor*.45),fxWet);
 #endif
 }
+if(fxOut&&uFx.w>.5&&vWP.y>3.2&&abs(fxN.y)<.5)fxCau=.42;
 if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),0.);if(fxTank)fxCau=.25+4.*fxCaustic(vWP.xz+vWP.y*vec2(.35,.5),uTime);}
 `,FX_LIGHT=`
 {vec3 V=normalize(cameraPosition-vWP),N=inverseTransformDirection(normal,viewMatrix);float up=fxN.y;
@@ -144,7 +145,7 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
  vec3 LB=uFx.w>.5&&!fxOut?(vec3(.9,1.,.88)*w.x*fxLM(vWP.xz-fxN.xz*.5,fxUp1).r+vec3(1.,.47,.15)*w.y*fxLM(vWP.xz-fxN.xz*.5,fxUp1).g+vec3(.3,.5,1.)*w.z*fxLM(vWP.xz-fxN.xz*.5,fxUp1).b):vec3(0.);
  ind+=mix(vec3(.3),material.diffuseColor,.75)*uSss.rgb*uSss.a*LB*.55*uThin;
 #endif
- vec3 env=reflectedLight.indirectSpecular*Ls*2.4*ao;
+ vec3 env=reflectedLight.indirectSpecular*Ls*2.4*ao*(1.-.62*fxPud*(1.-fxE.r));   // a puddle indoors mirrors a dark room, not the sky
 #if FXQ>0
  // the mirrored picture of the scene: sharp in puddles, blurred on wet floor
  if(uReflP.y>0.&&fxN.y>.9&&abs(vWP.y-uReflP.x)<.07&&!fxTank){float k=max(fxPud,smoothstep(.62,.16,roughnessFactor)*.9)*(uReflP.x<1.?smoothstep(3.,1.2,length(max(max(vec2(10.,8.)-vWP.xz,vWP.xz-vec2(20.,14.)),0.))):smoothstep(.35,1.,fxE.r));if(k>.02){vec4 rp=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);vec2 ru=rp.xy/rp.w+(N.xz-fxN.xz)*vec2(.09,.09);

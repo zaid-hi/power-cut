@@ -152,7 +152,7 @@ function hookBody(g,back,roof){const R='rustMetal',c=0x7d5a44,H0=2.72,z=-back+.0
  g.cyl(R,-.07,H0-.07,0,.07,H0-.07,0,.028,0x4a3a30,{n:12});for(const x of[-.035,.035])g.box(R,x,H0-.14,0,.012,.2,.07,0x5a4030);
  let y=H0-.2;for(let i=0;i<5;i++){g.at(0,y,0,i%2?Math.PI/2:0,g=>g.tube('rustMetal',[[-.018,-.022,0],[-.018,.022,0],[0,.038,0],[.018,.022,0],[.018,-.022,0],[0,-.038,0]],.0075,0x64564a,{closed:1,seg:14,n:6}));y-=.058}
  // the hook itself: thick shank, sharp bend, needle point
- const yy=y+.02;g.lathe(R,0,yy-.05,0,[[0,-.03],[.024,-.02],[.028,.02],[.016,.05],[0,.055]],0x5a4c42,{n:12});g.tube('rustMetal',[[0,yy-.05,0],[.004,yy-.16,.0],[.02,yy-.27,0],[-.0,yy-.37,0],[-.075,yy-.395,0],[-.125,yy-.33,0],[-.128,yy-.24,0],[-.105,yy-.17,0]],v=>v<.62?.017:.017*(1-(v-.62)/.38)+.0015,0x5c4e46,{n:12,seg:36});
+ const yy=y+.02;g.lathe(R,0,yy-.05,0,[[0,-.03],[.024,-.02],[.028,.02],[.016,.05],[0,.055]],0x5a4c42,{n:12});g.tube('rustMetal',[[0,yy-.05,0],[0,yy-.16,-.006],[0,yy-.27,-.022],[0,yy-.365,.004],[0,yy-.40,.085],[0,yy-.355,.165],[0,yy-.285,.198],[0,yy-.205,.184]],v=>v<.62?.017:.017*(1-(v-.62)/.38)+.0015,0x5c4e46,{n:12,seg:36});
  // rotten rope and sacking round the arm
  for(let i=0;i<5;i++)g.tube('cloth',Array.from({length:8},(_,k)=>[Math.cos(k/8*TAU)*.062,H0-.065+Math.sin(k/8*TAU)*.078,-.16-i*.022+Math.sin(k*2)*.004]),.012,0x4a3c2c,{closed:1,seg:18,n:6});g.at(.055,H0-.06,-.2,Math.PI/2,g=>cloth(g,.16,.42,0x3a2a22,3))}
 
