@@ -280,7 +280,7 @@ function people(dt,t){const seen=eyeOf();
  for(const i of Object.keys(G.pl).map(Number)){const p=G.pl[i],own=i===myId&&!watching(),f=folk[i]||(folk[i]={key:keyOf(p),p:new Person(scene,p.o,p.role==='seek')}),s=own?{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch,sp:me.sp,fl:flags(),lvl:0}:P[i];
   if(!s){f.p.g.visible=false;continue}
   // dragged out of a hiding place: seen inside it for a moment, then down on the floor in front
-  let st=p.st==='caught'?'dead':'ok';const o=f.out;if(o&&p.st==='caught'){const a=now()-o.t,k=smooth(1.0,1.8,a),q=o.s;if(a<60){s.x=lerp(q.px,q.fx,k*.8);s.z=lerp(q.pz,q.fz,k*.8);s.yaw=Math.atan2(-q.f[0],-q.f[1]);s.y=q.y;if(a<1.05){st='ok';s.fl=q.k==='under'?2:0;s.sp=0}}}else if(o&&now()-o.t>3)f.out=null;if(p.role!=='watch')trail(i,s,dt,own);
+  let st=p.st==='caught'?'dead':'ok';const o=f.out;if(o&&p.st==='caught'){const a=now()-o.t,k=smooth(1.0,1.8,a),q=o.s;if(a<60){s.x=lerp(q.px,q.fx,k*.8);s.z=lerp(q.pz,q.fz,k*.8);s.yaw=Math.atan2(-q.f[0],-q.f[1]);s.y=q.y;if(a<1.05){st='ok';s.fl=q.k==='under'?2:0;s.sp=0;s.froze=1}}}else if(o&&now()-o.t>3)f.out=null;if(p.role!=='watch')trail(i,s,dt,own);
   // you never see your own body, nor that of whoever you are looking through
   const vis=p.role!=='watch'&&p.spot<0&&i!==seen;
   f.p.update(dt,t,{...s,st,ac:'',grab:!!f.grab,carry:false,carrier:null,hook:null,hid:p.spot>=0,stun:0},vis);f.grab=false;f.vis=vis}}
@@ -338,7 +338,7 @@ function goal(){const r=role(),n=Object.values(G.pl).filter(UP).length;
 // first-round tips: each shows once, ever, for its side
 const TIPS=[['h1','hide','W A S D','Move. The mouse looks around.',()=>1],['h2','hide','E','Get in. You can see out, and he has to open it to find you.',()=>aim,1],['h3','hide','E','Get out again, if you want to move somewhere better.',()=>me.spot>=0&&me.tt>12],['h4','hide','C','Crouch. You are lower and your steps make no sound.',()=>G.ph==='dark'&&me.spot<0],['h5','hide','Shift','Run. He can hear it.',()=>me.tt>9&&me.spot<0],
  ['c1','seek','W A S D','Move. Your torch is all you can see by.',()=>G.ph==='dark'],['c2','seek','E','Search it. Someone may be inside.',()=>aim,1],['c3','seek','Click','Catch them. One touch is enough.',()=>Object.values(P).some(p=>p.role==='hide'&&p.up&&p.spot<0&&hyp(p.x-me.x,p.z-me.z)<9&&sees2(p,me)),1],['c4','seek','','An orange arc shows where a sound came from.',()=>pings.length]];
-let tipT=0,tipGap=0;function tips(dt){me.tt=(me.lr===G.round?me.tt||0:0)+dt;me.lr=G.round;tipT-=dt;tipGap-=dt;const e=$('#tip');const r=role(),bad=!playing()||watching(),fit=q=>q[1]===r&&!store.get('tip_'+q[0],0)&&q[4]();if(bad)tipT=0;const hot=bad?null:TIPS.find(q=>q[5]&&fit(q));if(tipT>0&&!hot)return;cls(e,'on',false);if(bad||!hot&&tipGap>0)return;const q=hot||TIPS.find(fit);if(!q)return;store.set('tip_'+q[0],1);e.children[0].textContent=kl(q[2]);e.children[1].textContent=q[3];cls(e,'on',true);tipT=6;tipGap=7}
+let tipT=0,tipGap=0,tipIn=false;function tips(dt){if((me.spot>=0)!==tipIn){tipIn=me.spot>=0;tipT=0;tipGap=Math.max(tipGap>3?0:tipGap,1.5)}me.tt=(me.lr===G.round?me.tt||0:0)+dt;me.lr=G.round;tipT-=dt;tipGap-=dt;const e=$('#tip');const r=role(),bad=!playing()||watching(),fit=q=>q[1]===r&&!store.get('tip_'+q[0],0)&&q[4]();if(bad)tipT=0;const hot=bad?null:TIPS.find(q=>q[5]&&fit(q));if(tipT>0&&!hot)return;cls(e,'on',false);if(bad||!hot&&tipGap>0)return;const q=hot||TIPS.find(fit);if(!q)return;store.set('tip_'+q[0],1);e.children[0].textContent=kl(q[2]);e.children[1].textContent=q[3];cls(e,'on',true);tipT=6;tipGap=7}
 const USE={spot:i=>({under:'Hide under the table',stall:'Hide in the toilet'}[SPOTS[i].k]||'Hide in the cupboard'),check:i=>({under:'Look under the table',stall:'Open the toilet door'}[SPOTS[i].k]||'Open the cupboard')};
 const fxC=$('#fx'),fg=fxC.getContext('2d');let fxW=0,fxOn=false;
 function hud(t,dt){const r=role(),g=goal(),W2=watching(),T=left(),cnt=r==='seek'&&G.ph==='hide';
@@ -347,7 +347,7 @@ function hud(t,dt){const r=role(),g=goal(),W2=watching(),T=left(),cnt=r==='seek'
  disp($('#count'),cnt);if(cnt)setT($('#count time'),String(Math.ceil(T)));if(G.ph==='hide'&&T<5.5&&Math.ceil(T)!==me.cnt){me.cnt=Math.ceil(T);snd('click',{v:.5})}
  // what E does here
  let u='';if(playing()&&!W2)u=me.spot>=0?'Get out':aim&&now()-(me.ckT||-9)>1.3?USE[aim.k](aim.i):'';const U=$('#u1');cls($('#use'),'low',me.spot>=0);cls($('#use'),'dim',me.spot>=0&&near<10);if(me.cl&&(me.spot<0||W2)){me.cl.remove();me.cl=null}
- if(slats&&slats.visible){const k=smooth(8,1.6,near);slats.e.color.setRGB(.012+.15*k,.0135+.105*k,.0145+.055*k);slats.m.color.setRGB(.0022+.012*k,.0026+.0085*k,.0028+.005*k)}
+ if(slats&&slats.visible){const k=smooth(8,1.6,near);slats.e.color.setRGB(.012+.07*k,.0135+.05*k,.0145+.028*k);slats.m.color.setRGB(.0022+.006*k,.0026+.0045*k,.0028+.003*k)}
  if(playing()&&!free()&&!panelled()){cls(U,'on',true);setT(U.children[1],'');setT(U.querySelector('p'),'Click to take control')}
  else{cls(U,'on',!!u);if(u){setT(U.children[1],kl('E'));setT(U.querySelector('p'),u)}}
  cls($('#note'),'hush',!!u&&me.spot<0&&r==='hide');cls($('#dot'),'on',!!aim);disp($('#dot'),playing()&&!W2&&me.spot<0&&!cnt);

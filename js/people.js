@@ -129,13 +129,13 @@ class Person{
   if(this.lens&&this.g.visible)this.mz.copy(this.lens).applyMatrix4(this.g.matrixWorld.compose(this.g.position,this.g.quaternion,this.g.scale));else this.mz.set(s.x-Math.cos(s.yaw)*.24+d.x*.62,(s.y||0)+1.32+d.y*.5,s.z+Math.sin(s.yaw)*.24+d.z*.62)}
  // ---- standing, walking, running
  p_lo(P,c){const F=this.F,b=this.rig.b,v=c.v,K=this.k;this.fr=damp(this.fr,1,1,c.dt);
-  const idle=K?'mIdle':F?'fNerv':'mNerv';let st=gait(P,K?'k':F?'f':'m',v,this.ph,c.t,idle);
+  const idle=K?'mIdle':c.s.froze?(F?'fIdle':'mIdle'):F?'fNerv':'mNerv';let st=gait(P,K?'k':F?'f':'m',v,this.ph,c.t,idle);
   if(this.hu>.01){const s2=gait(_g1,'h',v,this.ph,c.t,idle);P.mix(_g1,this.hu);st=lerp(st,s2,this.hu)}
   if(this.lastT!==c.t){this.lastT=c.t;this.ph=(this.ph+c.rev*c.dt*v/st+1)%1}const kY=this.R.hip/(F?.923:.895);P.p[1]*=kY;P.p[0]*=.8;
   // feet go where the body goes, chest keeps looking ahead
   const m=this.mv,mw=clamp(v/.8,0,1);if(Math.abs(m)>.02){const q=(k)=>qeu(0,m*k*mw,0);P.turn([0,...J_LL,...J_RL],q(1));P.turn([1],q(.7));P.turn([2],q(.4));P.turn([3,...J_LA,...J_RA],q(.15))}
   const run=smooth(2.6,3.8,v);P.bend(clamp(-run*(K?.02:.07)-.02,-.3,.1),0,clamp(-this.yr*.022*mw,-.16,.16),.2);
-  const pi=c.s.pitch||0,sc=1-smooth(.4,1.6,v),look=c.s.look||0;P.look(pi*.55,look+(K?0:sc*wob(c.t*.42,this.o)*.55*(c.s.pitch!==undefined&&c.s.own?0:1)));P.turn([3],qeu(pi*.12,0,0));
+  const pi=c.s.pitch||0,sc=1-smooth(.4,1.6,v),look=c.s.look||0;P.look(pi*.55,look+(K||c.s.froze?0:sc*wob(c.t*.42,this.o)*.55*(c.s.pitch!==undefined&&c.s.own?0:1)));P.turn([3],qeu(pi*.12,0,0));
   if(!K){ // shoulders up, a little folded in: they are afraid
    P.turn([6],qeu(0,0,-.10));P.turn([10],qeu(0,0,.10));P.f[0]=.30+run*.35;P.f[1]=.34+run*.35;if(this.hu>.02){b.fk(P);b.v(2,_vb);const h=this.hu*.95;b.limb(P,11,_vb.x+.115,_vb.y-.05,_vb.z-.135,.8,-.45,.35,h,palm(-.95,-.1,-.25,-.35,0,.9));P.f[1]=lerp(P.f[1],.42,h);P.bend(-.13*this.hu,0,.07*this.hu,.3)}}
   else P.f[0]=P.f[1]=.9}
