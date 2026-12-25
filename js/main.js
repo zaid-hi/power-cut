@@ -59,7 +59,7 @@ function setState(g){const o=G;G=g;G.at=now();const m=G.pl[myId];dyn(G);
  if(G.ph==='end'&&(!o||o.ph!=='end'))ended()}
 function begin(){const s=G.pl[myId].sp||[18,12.8,0,0],k=role()==='seek';Object.assign(me,{x:s[0],z:s[1],yaw:s[2],y:s[3]||0,vy:0,vx:0,vz:0,pitch:0,follow:0,spot:-1,sneak:false,run:false,slow:0,st:my().st,swing:0,strike:0,lunge:0,cd:0,tk:-9,ey:1.55,cnt:0});
  snaps={};pings.length=0;hitFx=chase=0;adapt=.55;watchId=-1;if(G.ph==='dark'&&role()!=='watch')me.follow=now()+1;show('play');$('#end').hidden=$('#pause').hidden=true;sync();$('#log').textContent='';cutT=k?0:1;lock();
- {const n=+store.get('rounds',0),K=k?[['Click','Catch'],['E','Search'],['Esc','Menu']]:[['Shift','Run'],['C','Crouch'],['E','Hide'],['Esc','Menu']];$('#keys').innerHTML=K.map(([a,b])=>'<div><dt><kbd>'+esc(kl(a))+'</kbd></dt><dd>'+b+'</dd></div>').join('');$('#keys').hidden=n>=2||role()==='watch';store.set('rounds',n+1)}
+ {const n=+store.get('rounds',0),K=k?[['Click','Catch'],['E','Search'],['Esc','Menu']]:[['Shift','Run'],['C','Crouch'],['E','Hide, get out'],['Esc','Menu']];$('#keys').innerHTML=K.map(([a,b])=>'<div><dt><kbd>'+esc(kl(a))+'</kbd></dt><dd>'+b+'</dd></div>').join('');$('#keys').hidden=n>=2||role()==='watch';store.set('rounds',n+1)}
  if(!k)note(role()==='watch'?'Round in progress':'Hide',role()==='watch'?'You join in the next round.':G.ph==='hide'?'One of us is looking for everyone. Do not be found.':'',3)}
 function enter(i){const s=SPOTS[i];me.spot=i;me.x=s.px;me.z=s.pz;me.y=s.y;me.vx=me.vz=me.vy=me.sp=0;me.yaw=s.r*Math.PI/2+Math.PI;me.pitch=0;cutT=.55}
 function exitSpot(){const s=SPOTS[me.spot];me.spot=-1;if(!s)return;const q=nodeAt(nearFree(s.fx,s.fz,s.y?1:0));me.x=s.fx;me.z=s.fz;me.y=s.y;collide(me,.27);if(!sees(s.fx,s.fz,s.y+1.2,me.x,me.z,s.y+1.2,WBOX)){me.x=q[0];me.z=q[1]}}
@@ -70,14 +70,14 @@ function onEv(e){if(!G||!e)return;const mine=e.by===myId,I=e.id===myId,k=role()=
  const who=i=>i===myId&&!watching()?{x:me.x,y:me.y,z:me.z}:where(i)||{x:0,y:0,z:0},T=e.t,vox=(n,i)=>{const p=G.pl[i];return n+(p?FOLK_F[p.o]?'_f':'_m':'')},scr=o=>snd(vox('scream',e.id),o);
  if(T==='noise'){const far=hyp(e.x-me.x,e.z-me.z,((e.y||0)-me.y)*2),n=e.n;
   if(n==='thud'){snd('down',at(e,14,.6));world.fxAt('dust',e.x,(e.y||0)+.05,e.z,8);if(k&&far<22)ping(e)}
-  else if(n==='creak'){snd('cupboard',at(e,9,.5));if(k&&far<12)ping(e,.8);else if(mine&&alive()&&!e.moved&&near<9)log('Your hiding place creaked.')}}
+  else if(n==='creak'){snd('cupboard',at(e,9,.5));if(k&&far<12)ping(e,.8);else if(mine&&alive()&&!e.moved&&near<9)me.cl=log('Your hiding place creaked.')}}
  else if(T==='round')snd('thunder',{v:.7});
  else if(T==='cut'){snd('blackout',{v:.9});cutT=k?.9:0;if(k)note('Find them','Look inside everything.',2.4);else if(alive())note('Lights out',me.spot>=0?'Stay still.':'He is coming.',2.2,'bad')}
  else if(T==='miss'){if(folk[e.by])folk[e.by].grab=true;if(mine)return;if(eyeOf()===e.by)me.swing=1;snd('swing',at(who(e.by),9,.8))}
- else if(T==='caught'){const q=who(e.id);snd('hit',I?{v:1}:at(q,24));if(I)snd('sting',{v:1});scr(I?{v:.8}:at(q,40,.9));if(folk[e.by])folk[e.by].grab=true;if(folk[e.id]&&SPOTS[e.i])folk[e.id].out={s:SPOTS[e.i],t:now()};
+ else if(T==='caught'){const q=who(e.id);snd('hit',I?{v:1}:at(q,24));if(I)snd('sting',{v:1});scr(I?{v:.8}:at(q,40,.9));if(folk[e.by])folk[e.by].grab=true;if(folk[e.id]&&SPOTS[e.i]){folk[e.id].out={s:SPOTS[e.i],t:now()};world.open(e.i,3.6)}
   if(I){me.tk=now();me.cx=me.x;me.cz=me.z;me.cy=me.y;me.ch0=me.spot>=0?1.45:me.ey;me.spot=-1;me.st='caught';hitFx=.55;shake(1);watchId=-1}
   else{world.fxAt('blood',q.x,q.y+1.2,q.z,14);if(mine){{const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);note('Found '+nm(e.id),l?l+' still hiding':'',1.9)}me.landed=true;me.stop=.085;me.punch=1;shake(.35)}else if(eyeOf()===e.by)me.swing=1;const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);log('<b>'+esc(nm(e.id))+'</b> was found. '+(l?l+' still hiding.':''))}}
- else if(T==='enter'||T==='leave'||T==='check'){const s=SPOTS[e.i];if(!s)return;const c=T==='check';snd(s.k==='under'?'underbed':'cupboard',at({x:s.fx,y:s.y,z:s.fz},c?14:7,c?1:.6));if(c){world.check(e.i);if(folk[e.by])folk[e.by].grab=true;if(mine&&!e.hit)log('Empty.')}else{world.open(e.i,.9);world.shake('spot',e.i,.5)}}
+ else if(T==='enter'||T==='leave'||T==='check'){const s=SPOTS[e.i];if(!s)return;const c=T==='check';snd(s.k==='under'?'underbed':'cupboard',at({x:s.fx,y:s.y,z:s.fz},c?14:7,c?1:.6));if(c){world.check(e.i);if(mine)me.ckT=now();if(folk[e.by])folk[e.by].grab=true;if(mine&&!e.hit)log('Empty.')}else{world.open(e.i,.9);world.shake('spot',e.i,.5)}}
  else if(T==='over'){if(e.win==='hide')snd('power',{v:1});snd((e.win==='seek')===k?'win':'lose',{v:.7,delay:.9})}
  else if(T==='left')log('<b>'+esc(e.n)+'</b> left.')}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -101,7 +101,7 @@ function toMenu(){net.leave();host=null;G=null;solo=false;lastRound=0;snaps={};l
 addEventListener('pagehide',()=>net.leave());
 const drop=i=>{folk[i].p.dispose(scene);delete folk[i]};
 let noteT=0;function note(h,p,s=2.6,c=''){const b=$('#note');b.className='on '+c;b._chush=undefined;b.children[0].textContent=h;b.children[1].textContent=ks(p)||'';clearTimeout(noteT);noteT=setTimeout(()=>b.classList.remove('on'),Math.min(s,2.8)*1000)}
-function log(m){const p=document.createElement('p');p.innerHTML=m;const L=$('#log');L.append(p);while(L.children.length>4)L.firstChild.remove();setTimeout(()=>p.remove(),5200)}
+function log(m){const p=document.createElement('p');p.innerHTML=m;const L=$('#log');L.append(p);while(L.children.length>4)L.firstChild.remove();setTimeout(()=>p.remove(),5200);return p}
 function lobby(){const room=net.live&&!solo;if(room){if($('#lobby').hidden)view('lobby')}else{if(!$('#lobby').hidden)view('home');return}if(!G)return;$('#code').textContent=net.code;const u=$('#lst');u.textContent='';const L=Object.entries(G.pl);for(const[i,p]of L){const l=document.createElement('li'),s=document.createElement('small');l.textContent=p.n+(+i===myId&&p.n!=='You'?' (you)':'');s.textContent=p.bot?'Computer':+i===0?'Host':'Ready';l.append(s);u.append(l)}
  $('#hostonly').hidden=!host;$('#waith').hidden=!!host;if(host){const s=$('#sk'),v=s.value||'-1';s.textContent='';for(const[i,n]of[['-1','Take turns'],...L.filter(q=>!q[1].bot).map(([i,p])=>[i,p.n]),['b','A computer player']]){const o=document.createElement('option');o.value=i;o.textContent=n;s.append(o)}s.value=v;if(s.selectedIndex<0)s.value='-1';const no=L.length<2&&opt.fill!=='1';$('#go').disabled=no;$('#go').textContent=no?'Waiting for one more':'Start round'}}
 for(const[a,b]of[['#nm','#nm2'],['#nm2','#nm']])$(a).addEventListener('input',()=>$(b).value=$(a).value);
@@ -210,7 +210,7 @@ const fwd=new V,lookM=new THREE.Matrix4,lookQ=new THREE.Quaternion,lookV=new V,U
 let slats=null;
 function inside(t){const s=SPOTS[eyeSpot()],b=Math.sin(t*1.5)*.006;if(s.k==='under')cam.position.set(s.x+s.f[0]*.16,s.y+.47+b,s.z+s.f[1]*.16);else cam.position.set(s.x+s.f[0]*.02,s.y+1.37+b,s.z+s.f[1]*.02)}
 function hidden(warm){const i=mode==='play'&&G?eyeSpot():-1,c=i>=0&&SPOTS[i].k!=='under';if(world.sp)world.sp.forEach((o,j)=>{if(o.d)for(const d of o.d)d.visible=!(c&&j===i)});
- if((c||warm)&&!slats){slats=new THREE.Group;const m=new THREE.MeshBasicMaterial({color:new THREE.Color(.0022,.0026,.0028)}),e=new THREE.MeshBasicMaterial({color:new THREE.Color(.012,.0135,.0145)}),bx=(x,y,w,h,d,q)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),q||m);o.position.set(x,y,.3);slats.add(o);return o};bx(0,.6,.96,1.0,.02);bx(0,1.82,.96,.14,.02);for(const x of[-.45,0,.45])bx(x,1.43,x?.07:.026,.68,.024);for(let k=0;k<9;k++){const o=bx(0,1.165+k*.068,.94,.016,.01,e);o.rotation.x=.5}const dk=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.86,depthWrite:false,side:THREE.DoubleSide}),pl=(w,h,x,y,z,rx,ry)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),dk);o.position.set(x,y,z);o.rotation.set(rx,ry,0);slats.add(o)};pl(.92,1.74,0,1.02,-.2,0,0);for(const x of[-.44,.44])pl(.5,1.74,x,1.02,.05,0,Math.PI/2);for(const y of[.15,1.72])pl(.92,.5,0,y,.05,Math.PI/2,0);scene.add(slats)}
+ if((c||warm)&&!slats){slats=new THREE.Group;const m=new THREE.MeshBasicMaterial({color:new THREE.Color(.0022,.0026,.0028)}),e=new THREE.MeshBasicMaterial({color:new THREE.Color(.012,.0135,.0145)}),bx=(x,y,w,h,d,q)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),q||m);o.position.set(x,y,.3);slats.add(o);return o};slats.e=e;slats.m=m;bx(0,.6,.96,1.0,.02);bx(0,1.82,.96,.14,.02);for(const x of[-.45,0,.45])bx(x,1.43,x?.07:.026,.68,.024);for(let k=0;k<9;k++){const o=bx(0,1.165+k*.068,.94,.016,.01,e);o.rotation.x=.5}const dk=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.86,depthWrite:false,side:THREE.DoubleSide}),pl=(w,h,x,y,z,rx,ry)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),dk);o.position.set(x,y,z);o.rotation.set(rx,ry,0);slats.add(o)};pl(.92,1.74,0,1.02,-.2,0,0);for(const x of[-.44,.44])pl(.5,1.74,x,1.02,.05,0,Math.PI/2);for(const y of[.15,1.72])pl(.92,.5,0,y,.05,Math.PI/2,0);scene.add(slats)}
  {const nr=c?.2:.05;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix()}}   // the hanger is right in front of the eyes
  if(slats){slats.visible=c;if(c){const s=SPOTS[i];slats.position.set(s.x,s.y,s.z);slats.rotation.y=s.r*Math.PI/2}}}
 // always through somebody's eyes: your own, or after you are found, those of whoever you watch
@@ -280,7 +280,7 @@ function people(dt,t){const seen=eyeOf();
  for(const i of Object.keys(G.pl).map(Number)){const p=G.pl[i],own=i===myId&&!watching(),f=folk[i]||(folk[i]={key:keyOf(p),p:new Person(scene,p.o,p.role==='seek')}),s=own?{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch,sp:me.sp,fl:flags(),lvl:0}:P[i];
   if(!s){f.p.g.visible=false;continue}
   // dragged out of a hiding place: seen inside it for a moment, then down on the floor in front
-  let st=p.st==='caught'?'dead':'ok';const o=f.out;if(o&&p.st==='caught'){const a=now()-o.t,k=smooth(.55,1.15,a),q=o.s;if(a<60){s.x=lerp(q.px,q.fx,k*.8);s.z=lerp(q.pz,q.fz,k*.8);s.yaw=Math.atan2(-q.f[0],-q.f[1]);s.y=q.y;if(a<.55){st='ok';s.fl=q.k==='under'?2:0;s.sp=0}}}else f.out=null;if(p.role!=='watch')trail(i,s,dt,own);
+  let st=p.st==='caught'?'dead':'ok';const o=f.out;if(o&&p.st==='caught'){const a=now()-o.t,k=smooth(1.0,1.8,a),q=o.s;if(a<60){s.x=lerp(q.px,q.fx,k*.8);s.z=lerp(q.pz,q.fz,k*.8);s.yaw=Math.atan2(-q.f[0],-q.f[1]);s.y=q.y;if(a<1.05){st='ok';s.fl=q.k==='under'?2:0;s.sp=0}}}else if(o&&now()-o.t>3)f.out=null;if(p.role!=='watch')trail(i,s,dt,own);
   // you never see your own body, nor that of whoever you are looking through
   const vis=p.role!=='watch'&&p.spot<0&&i!==seen;
   f.p.update(dt,t,{...s,st,ac:'',grab:!!f.grab,carry:false,carrier:null,hook:null,hid:p.spot>=0,stun:0},vis);f.grab=false;f.vis=vis}}
@@ -346,7 +346,8 @@ function hud(t,dt){const r=role(),g=goal(),W2=watching(),T=left(),cnt=r==='seek'
  disp($('#eg'),playing()&&!cnt);setT($('#eg span'),G.ph==='hide'?'He starts looking in':r==='seek'?'Time left to find them':'Lights come back in');setT($('#eg time'),clock(T));cls($('#eg'),'low',T<(G.ph==='hide'?6:31));cls($('#keys'),'obscured',W2);
  disp($('#count'),cnt);if(cnt)setT($('#count time'),String(Math.ceil(T)));if(G.ph==='hide'&&T<5.5&&Math.ceil(T)!==me.cnt){me.cnt=Math.ceil(T);snd('click',{v:.5})}
  // what E does here
- let u='';if(playing()&&!W2)u=me.spot>=0?'Get out':aim?USE[aim.k](aim.i):'';const U=$('#u1');
+ let u='';if(playing()&&!W2)u=me.spot>=0?'Get out':aim&&now()-(me.ckT||-9)>1.3?USE[aim.k](aim.i):'';const U=$('#u1');cls($('#use'),'low',me.spot>=0);cls($('#use'),'dim',me.spot>=0&&near<10);if(me.cl&&(me.spot<0||W2)){me.cl.remove();me.cl=null}
+ if(slats&&slats.visible){const k=smooth(8,1.6,near);slats.e.color.setRGB(.012+.15*k,.0135+.105*k,.0145+.055*k);slats.m.color.setRGB(.0022+.012*k,.0026+.0085*k,.0028+.005*k)}
  if(playing()&&!free()&&!panelled()){cls(U,'on',true);setT(U.children[1],'');setT(U.querySelector('p'),'Click to take control')}
  else{cls(U,'on',!!u);if(u){setT(U.children[1],kl('E'));setT(U.querySelector('p'),u)}}
  cls($('#note'),'hush',!!u&&me.spot<0&&r==='hide');cls($('#dot'),'on',!!aim);disp($('#dot'),playing()&&!W2&&me.spot<0&&!cnt);
