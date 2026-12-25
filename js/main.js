@@ -75,8 +75,8 @@ function onEv(e){if(!G||!e)return;const mine=e.by===myId,I=e.id===myId,k=role()=
  else if(T==='cut'){snd('blackout',{v:.9});cutT=k?.9:0;if(k)note('Find them','Look inside everything.',2.4);else if(alive())note('Lights out',me.spot>=0?'Stay still.':'He is coming.',2.2,'bad')}
  else if(T==='miss'){if(folk[e.by])folk[e.by].grab=true;if(mine)return;if(eyeOf()===e.by)me.swing=1;snd('swing',at(who(e.by),9,.8))}
  else if(T==='caught'){const q=who(e.id);snd('hit',I?{v:1}:at(q,24));if(I)snd('sting',{v:1});scr(I?{v:.8}:at(q,40,.9));if(folk[e.by])folk[e.by].grab=true;
-  if(I){me.tk=now();me.cx=me.x;me.cz=me.z;me.cy=me.y;me.ch0=me.spot>=0?1.45:me.ey;me.spot=-1;me.st='caught';hitFx=1;shake(1);watchId=-1}
-  else{world.fxAt('blood',q.x,q.y+1.2,q.z,14);if(mine){me.landed=true;me.stop=.085;me.punch=1;shake(.35)}else if(eyeOf()===e.by)me.swing=1;const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);log('<b>'+esc(nm(e.id))+'</b> was found. '+(l?l+' still hiding.':''))}}
+  if(I){me.tk=now();me.cx=me.x;me.cz=me.z;me.cy=me.y;me.ch0=me.spot>=0?1.45:me.ey;me.spot=-1;me.st='caught';hitFx=.55;shake(1);watchId=-1}
+  else{world.fxAt('blood',q.x,q.y+1.2,q.z,14);if(mine){{const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);note('Found '+nm(e.id),l?l+' still hiding':'',1.9)}me.landed=true;me.stop=.085;me.punch=1;shake(.35)}else if(eyeOf()===e.by)me.swing=1;const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);log('<b>'+esc(nm(e.id))+'</b> was found. '+(l?l+' still hiding.':''))}}
  else if(T==='enter'||T==='leave'||T==='check'){const s=SPOTS[e.i];if(!s)return;const c=T==='check';snd(s.k==='cupboard'?'cupboard':'underbed',at({x:s.fx,y:s.y,z:s.fz},c?14:7,c?1:.6));if(c){world.check(e.i);if(folk[e.by])folk[e.by].grab=true;if(mine&&!e.hit)log('Empty.')}else{world.open(e.i,.9);world.shake('spot',e.i,.5)}}
  else if(T==='over'){if(e.win==='hide')snd('power',{v:1});snd((e.win==='seek')===k?'win':'lose',{v:.7,delay:.9})}
  else if(T==='left')log('<b>'+esc(e.n)+'</b> left.')}
@@ -225,8 +225,8 @@ function camera(dt,t){shakeCam=Math.max(0,shakeCam-dt*1.7);cutT=Math.max(0,cutT-
   cam.position.set(me.x+Math.cos(me.yaw)*b,me.y+me.ey-u+br,me.z-Math.sin(me.yaw)*b);roll=-b*.22;fov=(k?78:74)+opt.fov+(me.lunge>0||run?4*mo:0);if(k)dip=-(me.punch||0)*(me.punch||0)*.03*opt.shk/100}
  cam.rotation.set(me.pitch+dip+(Math.random()-.5)*.07*sh,me.yaw+(Math.random()-.5)*.07*sh,roll+(Math.random()-.5)*.03*sh,'YXZ');if(Math.abs(cam.fov-fov)>.04){cam.fov=dt>0?damp(cam.fov,fov,7,dt):fov;cam.updateProjectionMatrix()}}
 // found: he is right in front of you. Your head is pulled round to his face, then you drop
-function caughtCam(dt,sh){const e=now()-me.tk,q=P[killerId()],f=smooth(1.05,1.75,e);cam.position.set(me.cx,me.cy+lerp(me.ch0,.24,f*f),me.cz);
- if(q){lookV.set(q.x,q.y+1.74-f*.5,q.z);lookM.lookAt(cam.position,lookV,UPV);lookQ.setFromRotationMatrix(lookM);cam.quaternion.slerp(lookQ,1-Math.exp(-(e<.5?16:7)*dt))}
+function caughtCam(dt,sh){const e=now()-me.tk,q=P[killerId()],f=smooth(1.05,1.75,e);cam.position.set(me.cx,me.cy+lerp(me.ch0,.34,f*f),me.cz);
+ if(q){lookV.set(q.x,q.y+1.9-f*.25,q.z);lookM.lookAt(cam.position,lookV,UPV);lookQ.setFromRotationMatrix(lookM);cam.quaternion.slerp(lookQ,1-Math.exp(-(e<.5?16:7)*dt))}
  cam.rotateZ(f*.012+(Math.random()-.5)*.05*sh);cam.rotateX((Math.random()-.5)*.05*sh);me.yaw=Math.atan2(-(lookV.x-me.cx),-(lookV.z-me.cz));if(Math.abs(cam.fov-62)>.1){cam.fov=damp(cam.fov,62,6,dt);cam.updateProjectionMatrix()}}
 // where he stands while that happens: close, on the side he really came from, on open floor
 function loom(){const i=killerId(),q=P[i];if(!q||!watching()||!taken())return;const a0=Math.atan2(q.x-me.cx,q.z-me.cz);if(me.la===undefined||me.lt!==me.tk){me.lt=me.tk;let b=-1;for(let n=0;n<16;n++){const a=a0+(n%2?1:-1)*Math.ceil(n/2)*TAU/16,x=me.cx+Math.sin(a)*.95,z=me.cz+Math.cos(a)*.95,o={x,z,y:me.cy};collide(o,.24);const s=1-n*.03-hyp(o.x-x,o.z-z)*3+(sees(me.cx,me.cz,me.cy+1.3,o.x,o.z,me.cy+1.3)?0:-2);if(s>b||n===0){b=s;me.la=a}}}
@@ -288,7 +288,7 @@ function light(dt,t,on){const sk=on&&eyeRole()==='seek',wk=sk,B=1,dk=1-tube;adap
  if(world.moon)world.moon.intensity=(tube*.25+dk*ea*2.1)*B;
  const L=[];if(sk&&G.ph!=='end')L.push({mine:1,d:-1,lvl:G.ph==='dark'?1:0});if(!on)L.push({p:folk.m&&folk.m.p,lvl:.9,d:0});else for(const i in P)if(+i!==eyeOf()&&G.pl[i].role==='seek'&&P[i].lvl>0&&folk[i])L.push({p:folk[i].p,lvl:P[i].lvl,d:hyp(P[i].x-me.x,P[i].z-me.z,(P[i].y-me.y)*2)});L.sort((a,b)=>a.d-b.d);
  if(LU.uNear)LU.uNear.value.set(cam.position.x,cam.position.y-.25,cam.position.z,sk&&L.length?(.09*L[0].lvl)*dk*Math.sqrt(B):0);
- if(LU.uNear&&on&&watching()&&taken()){const e=now()-me.tk;LU.uNear.value.set(cam.position.x,cam.position.y+.12,cam.position.z,.32*smooth(0,.12,e)*smooth(2.3,1.5,e))}
+ if(LU.uNear&&on&&watching()&&taken()){const e=now()-me.tk;LU.uNear.value.set(cam.position.x,cam.position.y+.12,cam.position.z,.95*smooth(0,.1,e)*smooth(2.3,1.5,e))}
  // an old torch: a loose contact makes it dip now and then
  const n=Math.sin(t*1.7)+Math.sin(t*2.93+1)+Math.sin(t*.61),dip=n>2.35?(Math.sin(t*47)>0?.45:.85):1,fl=dip*(1+.025*Math.sin(t*23)+.02*Math.sin(t*37));
  const spill=sk&&L.length===1&&L[0].mine;if(sk){const q=cam.position,a=7*reach(q.x,q.y,q.z,q.x+td.x*7,q.y+td.y*7,q.z+td.z*7,.02);me.ahead=damp(me.ahead||3,clamp(a,.8,5),8,dt);expo=damp(expo,clamp(.1+Math.pow(a/4.6,1.25),.13,1.75),7,dt)}
@@ -347,10 +347,10 @@ function hud(t,dt){const r=role(),g=goal(),W2=watching(),T=left(),cnt=r==='seek'
  let u='';if(playing()&&!W2)u=me.spot>=0?'Get out':aim?USE[aim.k](aim.i):'';const U=$('#u1');
  if(playing()&&!free()&&!panelled()){cls(U,'on',true);setT(U.children[1],'');setT(U.querySelector('p'),'Click to take control')}
  else{cls(U,'on',!!u);if(u){setT(U.children[1],kl('E'));setT(U.querySelector('p'),u)}}
- cls($('#note'),'hush',!!u&&me.spot<0);cls($('#dot'),'on',!!aim);disp($('#dot'),playing()&&!W2&&me.spot<0&&!cnt);
+ cls($('#note'),'hush',!!u&&me.spot<0&&r==='hide');cls($('#dot'),'on',!!aim);disp($('#dot'),playing()&&!W2&&me.spot<0&&!cnt);
  document.body.classList.toggle('unheld',playing()&&!free()&&!panelled());
  const e=now()-me.tk,end=W2&&taken()?Math.max(smooth(1.6,2.15,e)*smooth(2.5,2.3,e)):0;
- fade('blood',clamp(hitFx*.4+(W2&&taken()?.75:0),0,1));fade('flash',hitFx*hitFx);fade('pulse',clamp(beat+chase*.15,0,1));fade('hidev',eyeSpot()>=0?1:0);fade('cutto',cnt?1:Math.max(cutT>0?smooth(0,1,cutT):0,end));
+ fade('blood',clamp(hitFx*.4+(W2&&taken()?.5:0),0,1));fade('flash',hitFx*hitFx);fade('pulse',clamp(beat+chase*.15,0,1));fade('hidev',eyeSpot()>=0?1:0);fade('cutto',cnt?1:Math.max(cutT>0?smooth(0,1,cutT):0,end));
  tips(dt);draw(t,dt)}
 // noise directions and the timing dial, drawn sharp at any screen size
 function draw(t,dt){const any=pings.length;if(!any&&!fxOn)return;const dpr=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight;if(fxC.width!==Math.round(w*dpr)||fxC.height!==Math.round(h*dpr)){fxC.width=Math.round(w*dpr);fxC.height=Math.round(h*dpr)}fg.setTransform(dpr,0,0,dpr,0,0);fg.clearRect(0,0,w,h);fxOn=!!any;if(!any)return;

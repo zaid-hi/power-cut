@@ -1,8 +1,8 @@
 // A search follows the house layout. Only sight and sound can interrupt it.
 const BOT_LEVELS=[
- {pace:1.85,run:4,range:6,cone:.38,react:.48,ear:.7,inspect:1.7,sweep:2.6},
- {pace:2.06,run:4.35,range:8,cone:.46,react:.29,ear:1,inspect:1.45,sweep:2.25},
- {pace:2.8,run:4.6,range:10,cone:.52,react:.16,ear:1.2,inspect:.8,sweep:1.3}
+ {pace:1.55,run:3.7,range:5,cone:.36,react:.7,ear:.5,inspect:1.8,sweep:7.5},
+ {pace:1.8,run:4.25,range:7,cone:.44,react:.4,ear:.75,inspect:1.5,sweep:6},
+ {pace:2.4,run:4.6,range:9,cone:.52,react:.2,ear:1,inspect:1.3,sweep:4.6}
 ];
 const botDist=(p,q)=>hyp(p.x-q.x,p.z-q.z,2*(p.y-q.y));
 const botYaw=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
@@ -172,7 +172,8 @@ class Bot{
    if(!(dist<1e6))continue;
    let cost=dist;
    if(search){
-    cost+=Math.random()*(this.checked.size?5:22);
+    // loosely nearby, never a fixed round: a place next to his room is not a death sentence
+    cost=cost*.45+Math.random()*24;
     // Sometimes start upstairs, otherwise break up the ground-floor circuit.
     if(s.y&&upstairsFirst)cost=cost*.35+Math.random()*12-50;
    }

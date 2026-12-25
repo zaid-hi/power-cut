@@ -106,7 +106,7 @@ class Host{
     [p.x,p.z]=nodeAt(nearFree(old.fx,old.fz,old.y?1:0));p.y=old.y;
     this.out.ev({t:'leave',i:old.i,by:id});this.noise('creak',id,old);this.push()
    }else if(m.spot<0&&canReachSpot(p,s,1.35)&&this.inSpot(i)<0){
-    m.spot=i;this.creak[id]=this.T+22+Math.random()*8;
+    m.spot=i;this.creak[id]=this.T+34+Math.random()*14;
     for(const b of Object.values(this.bots))b.sawEnter(id,i);
     Object.assign(p,{x:s.px,z:s.pz,y:s.y,fl:0,sp:0});
     this.out.ev({t:'enter',i,by:id});this.noise('creak',id,s);this.push()
@@ -148,7 +148,7 @@ class Host{
    if(g.ph==='end')return;
    if(!UP(m)||g.ph!=='dark')continue;
    if(m.spot>=0){
-    if(this.T>=this.creak[i]){this.noise('creak',i,SPOTS[m.spot]);this.creak[i]=this.T+22+Math.random()*8}
+    if(this.T>=this.creak[i]){this.noise('creak',i,SPOTS[m.spot]);this.creak[i]=this.T+34+Math.random()*14}
    }else if(steps&&(p.fl&1)&&p.sp>3)this.noise('step',i,p)
   }
   this.dirtySoon=true
