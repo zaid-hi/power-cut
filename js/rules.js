@@ -2,7 +2,7 @@
 const RULE={hide:20,dark:150,reach:2.5,arc:.72};
 const SPEED={walk:2.3,run:4,crouch:1.15,kill:4.6};
 const NAMES=['Imran','Kavya','Arjun','Salma','Mani','Leela'];
-const SPAWNS=[[12,4.3,0],[18,14.9,.6],[24.6,13.2,.4],[17.6,3.2,2.6],[20.9,8.2,2.2],[25.2,17.9,2.6],[3.4,8.6,3.6],[16.4,17.4,2.4]];
+const SPAWNS=[[17,8.2,3.4],[12.4,8.3,2.4],[23,17.8,0],[13.4,17.8,.6],[18,20.6,0],[27,9,2.2],[9.2,15.6,5.2],[17.2,11.2,3]];
 const UP=p=>p?.role==='hide'&&p.st==='ok';
 const far3=(a,b)=>hyp(a.x-b.x,a.z-b.z,((a.y||0)-(b.y||0))*2);
 const clock=t=>{const s=Math.max(0,Math.ceil(t));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -17,7 +17,8 @@ function canTag(p,q){
  if(d>RULE.reach||!same(q.y,p.y)||Math.abs(wrap(Math.atan2(-dx,-dz)-p.yaw))>RULE.arc)return false;
  const eye=p.y+1.68,head=q.y+(q.fl&2?1:1.55);
  if(Math.abs(Math.atan2(head-eye,Math.max(.8,d))-(p.pitch||0))>.93)return false;
- return sees(p.x,p.z,eye,q.x,q.z,head);
+ // the second look is low down, so nobody is caught through the bars of a window
+ return sees(p.x,p.z,eye,q.x,q.z,head)&&sees(p.x,p.z,p.y+.6,q.x,q.z,q.y+.6,WBOX);
 }
 class Host{
  constructor(out,opt={}){

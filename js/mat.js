@@ -5,7 +5,7 @@ const LU={uLM:{value:null},uLX:{value:null},uNoise:{value:null},uRefl:{value:nul
  uTube:{value:0},uLamp:{value:1},uMoon:{value:1},uAmb:{value:new THREE.Color(.030,.040,.050)},uRim:{value:.4},uDark:{value:0},uTime:{value:0},uPipe:{value:0},
  uNear:{value:new THREE.Vector4(0,-9,0,0)},uSpark:{value:new THREE.Vector4(0,-9,0,0)},uBn:{value:new THREE.Vector4(0,-9,0,0)},uSN:{value:new THREE.Vector2(.1,.03)},
  uNL:{value:3},uNB:{value:6},uNT:{value:14},   // loop lengths, see FX_SHADOW
- uTank:{value:new THREE.Vector4(13.3,9.9,16.7,12.1)},uTankT:{value:0},
+ uTank:{value:new THREE.Vector4(-99,-99,-98,-98)},uTankT:{value:0},
  uLp:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4(0,-99,0,1))},uLc:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector3)},uLr:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4(-99,-99,99,99))}};
 
 // ---- noise picture: R big soft clouds, G other clouds, B fine grain, A bright water lines for caustics. Made in code, tiles.
@@ -148,7 +148,7 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
  vec3 env=reflectedLight.indirectSpecular*Ls*2.4*ao*(1.-.62*fxPud*(1.-fxE.r));   // a puddle indoors mirrors a dark room, not the sky
 #if FXQ>0
  // the mirrored picture of the scene: sharp in puddles, blurred on wet floor
- if(uReflP.y>0.&&fxN.y>.9&&abs(vWP.y-uReflP.x)<.07&&!fxTank){float k=max(fxPud,smoothstep(.62,.16,roughnessFactor)*.9)*(uReflP.x<1.?smoothstep(3.,1.2,length(max(max(vec2(10.,8.)-vWP.xz,vWP.xz-vec2(20.,14.)),0.))):smoothstep(.35,1.,fxE.r));if(k>.02){vec4 rp=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);vec2 ru=rp.xy/rp.w+(N.xz-fxN.xz)*vec2(.09,.09);
+ if(uReflP.y>0.&&fxN.y>.9&&abs(vWP.y-uReflP.x)<.07&&!fxTank){float k=max(fxPud,smoothstep(.62,.16,roughnessFactor)*.9)*(uReflP.x<1.?smoothstep(3.,1.2,length(max(max(vec2(${COURT.x0.toFixed(1)},${COURT.z0.toFixed(1)})-vWP.xz,vWP.xz-vec2(${COURT.x1.toFixed(1)},${COURT.z1.toFixed(1)})),0.))):smoothstep(.35,1.,fxE.r));if(k>.02){vec4 rp=uReflM*vec4(vWP.x,uReflP.x,vWP.z,1.);vec2 ru=rp.xy/rp.w+(N.xz-fxN.xz)*vec2(.09,.09);
   vec3 rc=textureLod(uRefl,ru,clamp((roughnessFactor-.045)*13.,0.,6.)).rgb;float fr=mix(.12,1.,pow(1.-nv,3.4))*mix(.75,1.,fxPud);env=mix(env,rc*fr*uReflP.y,k);ind*=1.-fr*k*.6;}}
 #endif
  vec3 sp=S*F*ao+env;
@@ -213,13 +213,14 @@ const _WIN=[[3,0,0,1.3],[9.7,0,0,1.2],[25.1,0,0,1.3],[0,10.2,1,1.3],[0,13.2,1,1.
 function bakeLight(){const N=200,M=147,d=new Uint16Array(N*M*8),x=new Uint8Array(N*M*8),h=THREE.DataUtils.toHalfFloat;const win=typeof WINDOWS==='undefined'?_WIN:WINDOWS;
  for(let l=0;l<2;l++)bakeFloor(l,N,M,win,(c,r,g,b,a,e,w,q)=>{const o=(l*N*M+c)*4;d[o]=h(r);d[o+1]=h(g);d[o+2]=h(b);d[o+3]=h(a);x[o]=e*255;x[o+1]=w*255;x[o+2]=q*255;x[o+3]=255});
  const mk=(a,t)=>{const T=new THREE.DataTexture(a,N,M*2,THREE.RGBAFormat,t);T.minFilter=T.magFilter=THREE.LinearFilter;T.needsUpdate=true;return T};LU.uLX.value=mk(x,THREE.UnsignedByteType);LU.uLM.value=mk(d,THREE.HalfFloatType);
- if(typeof TANK2!=='undefined')LU.uTank.value.set(TANK2.x0,TANK2.z0,TANK2.x1,TANK2.z1);return LU.uLM.value}
+ return LU.uLM.value}
 function bakeFloor(l,N,M,WN,put){const Y=l*FH,R=new Float32Array(N*M),G=new Float32Array(N*M),B=new Float32Array(N*M),A=new Float32Array(N*M),EX=new Float32Array(N*M),DT=new Float32Array(N*M),DP=new Float32Array(N*M),here=SOLID.filter(s=>s.h>Y+.1&&(s.y0||0)<Y+2.5&&!s.rail),blk=here.filter(s=>s.h>=Y+1.5),WB=WBOX.filter(s=>(s.y0||0)===Y),inn=new Uint8Array(N*M),y1=Y+1.5,y2=Y+1.4,rooms=l?ROOMS2:ROOMS,lr=rng(31+l),leak=[];
  for(let i=0;i<13;i++)leak.push([lr()*W,lr()*D,.7+lr()*1.5]);
  const pts=[];for(const r of rooms)for(const[x,z,v]of r.tube)for(const o of[-.45,0,.45])pts.push([x+(v?0:o),z+(v?o:0)]);
- const sky=[],win=[];if(!l){for(let z=8.8;z<14;z+=1.75)for(let x=10.9;x<20;x+=1.65)sky.push([x,z]);for(const[x,z,r,w]of WN){const n=w>2?5:2;for(let i=0;i<n;i++){const o=((i+.5)/n-.5)*w,f=FACE[r];win.push([x+f[0]*.15+(r%2?0:o),z+f[1]*.15+(r%2?o:0),f,w>2?.5:.62])}}}else for(const[x,z]of[[4,15],[9.3,19],[12,15.2],[9,16.75],[25,7],[21,3]])sky.push([x,z]);
+ const sky=[],win=[];if(!l){for(let z=COURT.z0+.8;z<COURT.z1;z+=1.8)for(let x=COURT.x0+.9;x<COURT.x1;x+=1.9)sky.push([x,z])}else for(const q of[[3.4,19.7],[9,7.7],[11.4,7.7],[16.6,7.7],[19.4,7.7],[24.6,7.7],[14,7.7],[22,7.7],[8.7,8.4],[8.7,11.2],[8.7,14.9],[8.7,17.6],[4,19.7],[26.7,3.5],[12,18.4],[9.4,19.75]])sky.push(q);
+ for(const[x,z,r,w,up]of WN){if((up?1:0)!==l)continue;const n=2;for(let i=0;i<n;i++){const o=((i+.5)/n-.5)*w,f=FACE[r];win.push([x+f[0]*.15+(r%2?0:o),z+f[1]*.15+(r%2?o:0),f,.62])}}
  const RM=ROOMS2.filter(r=>r.n!=='Terrace'),inside=(x,z)=>l&&RM.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
- const lamp=ROOMS.find(r=>/puja/i.test(r.n)),lx=lamp?(lamp.x0+lamp.x1)/2:18;
+ const lamp=ROOMS.find(r=>/puja/i.test(r.n)),lx=18;
  // each light only has to look at the walls near it
  const near=(L,R0,S)=>L.forEach(p=>p.S=S.filter(s=>boxDist(s,p[0],p[1])<R0));near(pts,l?10.5:8.5,blk);near(sky,9,WB);near(win,7,WB);const gb=blk.filter(s=>boxDist(s,lx,.95)<11);
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const c=j*N+i,x=(i+.5)/N*W,z=(j+.5)/M*D;
@@ -227,9 +228,9 @@ function bakeFloor(l,N,M,WN,put){const Y=l*FH,R=new Float32Array(N*M),G=new Floa
   let dw=9;for(const s of WB)dw=Math.min(dw,boxDist(s,x,z));DT[c]=smooth(.55,.02,dw);for(const[a,b,q]of leak)DP[c]=Math.max(DP[c],smooth(q,q*.25,hyp(a-x,b-z)));
   if(WB.some(s=>x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1)){inn[c]=1;continue}
   for(const P of pts){const a=P[0],b=P[1],q=Math.sqrt((a-x)*(a-x)+(b-z)*(b-z));if(q<(l?10.5:8.5)&&sees(a,b,y1,x,z,y2,P.S))R[c]+=(l?.62:.52)/(1+q*q*(l?.17:.34))*smooth(l?10.5:8.5,5,q)}
-  if(!l){const q=hyp(lx-x,.95-z);if(q<11&&sees(lx,.95,1.5,x,z,1.4,gb))G[c]=1.15/(1+q*q*.3)*smooth(11,5,q)}
+  if(lamp){const q=hyp(lx-x,.95-z);if(q<11&&sees(lx,.95,1.5,x,z,1.4,gb))G[c]=1.15/(1+q*q*.3)*smooth(11,5,q)}
   if(l&&!inside(x,z))B[c]=.8;else for(const P of sky){const a=P[0],b=P[1],q=Math.sqrt((a-x)*(a-x)+(b-z)*(b-z));if(q<9&&(q<.1||sees(a,b,y1,x,z,y2,P.S)))B[c]+=(l?.4:.055)/(1+q*q*(l?.5:.24))*smooth(9,4,q)}if(!l&&inCourt(x,z))B[c]+=.3;
-  for(const P of win){const a=P[0],b=P[1],f=P[2],p=P[3],q=Math.sqrt((a-x)*(a-x)+(b-z)*(b-z));if(q<7&&sees(a,b,1.5,x,z,1.4,P.S))B[c]+=p*.62*(.35+.65*Math.max(0,((x-a)*f[0]+(z-b)*f[1])/(q+.01)))/(1+q*q*.5)*smooth(7,3,q)}
+  for(const P of win){const a=P[0],b=P[1],f=P[2],p=P[3],q=Math.sqrt((a-x)*(a-x)+(b-z)*(b-z));if(q<7&&sees(a,b,y1,x,z,y2,P.S))B[c]+=p*.62*(.35+.65*Math.max(0,((x-a)*f[0]+(z-b)*f[1])/(q+.01)))/(1+q*q*.5)*smooth(7,3,q)}
   let q=9;for(const s of here)q=Math.min(q,boxDist(s,x,z));A[c]=.42+.58*smooth(-.05,.6,q)}
  for(const r of l?RM:ROOMS){let s=[0,0,0],n=0;const cells=[];for(let j=Math.floor(r.z0/D*M);j<r.z1/D*M;j++)for(let i=Math.floor(r.x0/W*N);i<r.x1/W*N;i++){const c=j*N+i;if(inn[c]||c>=N*M)continue;cells.push(c);s[0]+=R[c];s[1]+=G[c];s[2]+=B[c];n++}for(const c of cells){R[c]=R[c]*.72+s[0]/n*.38;G[c]+=s[1]/n*.2;B[c]+=s[2]/n*.42+(l?.03:.055)}}
  for(let p=0;p<3;p++)for(let j=1;j<M-1;j++)for(let i=1;i<N-1;i++){const c=j*N+i;if(inn[c]!==1)continue;let n=0,r=0,g=0,b=0,a=0;for(const k of[-1,1,-N,N])if(inn[c+k]!==1){n++;r+=R[c+k];g+=G[c+k];b+=B[c+k];a+=A[c+k]}if(n){R[c]=r/n;G[c]=g/n;B[c]=b/n;A[c]=a/n;inn[c]=2}}

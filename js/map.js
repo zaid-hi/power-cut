@@ -1,102 +1,109 @@
-// The building, Kaveri Nivas: a ground floor around an open courtyard, and a roof terrace above it. Metres. x runs east, z runs south, y is up.
+// Kaveri High School: classrooms round an open quadrangle, half an upper floor, and the roof terrace. Metres. x runs east, z runs south, y is up.
 // r is which way a thing faces: 0 south, 1 east, 2 north, 3 west.
-const W=30,D=22,H=3,FH=3.2;   // FH: height of the terrace floor
+const W=36,D=25,H=3,FH=3.2;   // FH: height of the upper floor
 const ROOMS=[
- {n:'Kitchen',x0:0,z0:0,x1:8,z1:6,tube:[[4,.2,0],[4,5.8,0]],fan:[4.4,3],wall:0xd8c48e,dado:0x5f8f7c,floor:'check'},
- {n:'Hall',x0:8,z0:0,x1:16,z1:6,tube:[[12,.2,0],[8.2,4.8,1]],fan:[11.5,2.9],wall:0xc9d3b4,dado:0x3f7f78,floor:'mosaic'},
- {n:'Puja room',x0:16,z0:0,x1:20,z1:6,tube:[[19.8,3.4,1]],wall:0xe0a868,dado:0xa4492f,floor:'red'},
- {n:'Store room',x0:20,z0:0,x1:30,z1:6,tube:[[24,.2,0],[28,5.8,0]],wall:0xb9b49e,dado:0x6f6a5a,floor:'cement'},
- {n:'Bedroom',x0:0,z0:6,x1:8,z1:16,tube:[[.2,10.5,1],[7.8,13.4,1]],fan:[4,10.5],wall:0xb7c9d6,dado:0x4b7196,floor:'red'},
- {n:'Bachelors\' room',x0:22,z0:6,x1:30,z1:16,tube:[[29.8,8.7,1],[29.8,13.3,1],[22.2,9,1]],fan:[25.6,11],wall:0xd9cda2,dado:0x8a7f3e,floor:'check'},
- {n:'Parking',x0:0,z0:16,x1:10,z1:22,tube:[[7,16.2,0],[7,21.8,0]],wall:0xb5b8ac,dado:0x5c6a62,floor:'cement'},
- {n:'Stairs',x0:10,z0:16,x1:14,z1:22,tube:[[13.8,16.9,1]],wall:0xc8b99a,dado:0x9b5a3a,floor:'red'},
- {n:'Small bedroom',x0:14,z0:16,x1:22,z1:22,tube:[[18.6,21.8,0],[14.2,17.6,1]],fan:[18,19],wall:0xd8b3a6,dado:0x9a5866,floor:'mosaic'},
- {n:'Tailor',x0:22,z0:16,x1:30,z1:22,tube:[[26,21.8,0],[27.6,16.2,0]],fan:[26,19],wall:0xcfd8c9,dado:0x4f8a63,floor:'cement'},
- {n:'Corridor',x0:8,z0:6,x1:22,z1:16,tube:[[10,6.2,0],[16.2,6.2,0],[12,15.8,0],[19.8,15.8,0],[8.2,9,1],[21.8,13,1]],wall:0xdcc79a,dado:0x2f6f6b,floor:'mosaic'}];
+ {n:'Class 6',x0:0,z0:0,x1:10,z1:7,tube:[[5,.2,0],[6,6.8,0]],fan:[5.4,3.4]},
+ {n:'Class 7',x0:10,z0:0,x1:18,z1:7,tube:[[14,.2,0],[14,6.8,0]],fan:[13.4,3.4]},
+ {n:'Library',x0:18,z0:0,x1:26,z1:7,tube:[[22,.2,0],[22,6.8,0]],fan:[22,5]},
+ {n:'Staff room',x0:26,z0:0,x1:36,z1:7,tube:[[31,.2,0],[29.6,6.8,0]],fan:[31,3.3]},
+ {n:'Science lab',x0:0,z0:7,x1:8,z1:19,tube:[[.2,11.2,1],[.2,14.8,1],[7.8,13,1]],fan:[4,11.4]},
+ {n:"Principal's office",x0:28,z0:7,x1:36,z1:12,tube:[[35.8,9.6,1],[30.4,7.2,0]],fan:[31.6,9.6]},
+ {n:'Class 8',x0:28,z0:12,x1:36,z1:19,tube:[[35.8,15.6,1],[28.2,15.5,1]],fan:[32,15.7]},
+ {n:'Canteen',x0:0,z0:19,x1:10,z1:25,tube:[[6.4,24.8,0],[5,19.2,0]],fan:[6.2,21.8]},
+ {n:'Stairs',x0:10,z0:19,x1:14,z1:25,tube:[[13.8,19.9,1]]},
+ {n:'Entrance',x0:14,z0:19,x1:22,z1:25,tube:[[14.2,22,1],[21.8,22,1]]},
+ {n:'Toilets',x0:22,z0:19,x1:26,z1:25,tube:[[22.2,22,1],[23.4,24.8,0]]},
+ {n:'Sports room',x0:26,z0:19,x1:36,z1:25,tube:[[31.5,24.8,0],[30,19.2,0]],fan:[31,22]},
+ {n:'Corridor',x0:8,z0:7,x1:28,z1:19,tube:[[14,7.2,0],[22,7.2,0],[15.2,18.8,0],[21,18.8,0],[8.2,13,1],[27.8,12,1]]}];
 const ROOMS2=[
- {n:'Watchman\'s room',x0:0,z0:16,x1:8,z1:22,tube:[[4,21.8,0]],wall:0xc2cfb0,dado:0x6b7d4a},
- {n:'Tank room',x0:22,z0:0,x1:30,z1:6,tube:[[26,.2,0]],wall:0xc4b9a6,dado:0x7a5a48},
- {n:'Stair head',x0:10,z0:16,x1:14,z1:22,tube:[[13.8,19,1]],wall:0xc8b99a,dado:0x9b5a3a},
- {n:'Terrace',x0:0,z0:0,x1:30,z1:22,tube:[[12,15.8,0],[25,6.2,0],[4,15.8,0],[15,.25,0],[29.75,13,1],[17,21.75,0],[.25,6,1],[26,21.75,0]],wall:0xd8c79c,dado:0xb08a5a}];
-const COURT={x0:10,z0:8,x1:20,z1:14},METER={x0:0,z0:18,x1:4,z1:22,x:2,z:20};
+ {n:'Class 9',x0:0,z0:0,x1:10,z1:7,tube:[[5,.2,0],[6,6.8,0]]},
+ {n:'Class 10',x0:10,z0:0,x1:18,z1:7,tube:[[14,.2,0],[14,6.8,0]]},
+ {n:'Computer room',x0:18,z0:0,x1:26,z1:7,tube:[[22,.2,0],[22,6.8,0]]},
+ {n:'Exam hall',x0:0,z0:7,x1:8,z1:19,tube:[[.2,11.2,1],[7.8,13,1],[.2,16,1]]},
+ {n:'Stair head',x0:10,z0:19,x1:14,z1:25,tube:[[13.8,22,1]]},
+ {n:'Terrace',x0:0,z0:0,x1:36,z1:25,tube:[[14,7.2,0],[22,7.2,0],[8.2,13,1],[12,18.8,0],[31,.25,0],[35.75,8,1],[35.75,18,1],[20,24.75,0],[30,24.75,0],[5,24.75,0]]}];
+const COURT={x0:10.5,z0:9.5,x1:25.5,z1:16.5},METER={x0:0,z0:21,x1:4,z1:25,x:2,z:23};
 const inCourt=(x,z)=>x>COURT.x0&&x<COURT.x1&&z>COURT.z0&&z<COURT.z1;
-// The two wide openings in the outer walls (z=0 x=26.4 and z=22 x=8.4) are the exit gates, see GATES.
-// walls: [axis, line, from, to, doors [centre,width]]
-const WALLS=[['x',0,0,W,[[26.4,2.2]]],['x',D,0,W,[[8.4,2.2]]],['z',0,0,D,[]],['z',W,0,D,[]],
- ['x',6,0,W,[[3,1.3],[10.2,1.3],[14.2,2],[18,1.3],[21,1.3],[27,1.3]]],
- ['x',16,0,W,[[5,1.3],[9,1.3],[12,2.4],[18,1.3],[26,1.3]]],
- ['z',8,0,6,[[3,1.3]]],['z',16,0,6,[[4,1.3]]],['z',20,0,6,[]],
- ['z',8,6,16,[[11,1.4]]],['z',22,6,16,[[11,1.4]]],
- ['z',10,16,22,[[18,1.5]]],['z',14,16,22,[]],['z',22,16,22,[[19,1.3]]],
- ['x',18,0,4,[]],['z',4,18,22,[[20,1.3]]]];
-const WALLS2=[['x',16,10,14,[[12,2]]],['z',10,16,22,[[16.75,1.1]]],['z',14,16,22,[]],['x',22,10,14,[]],
- ['x',6,22,30,[[25,1.3]]],['z',22,0,6,[[3,1.3]]],['x',0,22,30,[]],['z',30,0,6,[]],
- ['x',16,0,8,[[4,1.3]]],['z',8,16,22,[[19,1.3]]],['x',22,0,8,[]],['z',0,16,22,[]]];
+// walls: [axis, line, from, to, doors [centre,width]]. The opening at z=25 is the school gate, locked for the night.
+const WALLS=[['x',0,0,W,[]],['x',D,0,W,[[18,2.4]]],['z',0,0,D,[]],['z',W,0,D,[]],
+ ['x',7,0,W,[[3.4,1.2],[9,1.2],[11.4,1.2],[16.6,1.2],[19.4,1.2],[24.6,1.2],[27,1.2],[32,1.2]]],
+ ['z',10,0,7,[]],['z',18,0,7,[]],['z',26,0,7,[[3.5,1.2]]],
+ ['z',8,7,19,[[8.4,1.2],[17.6,1.2]]],['z',28,7,19,[[10.4,1.2],[13.2,1.2],[17.8,1.2]]],['x',12,28,W,[]],
+ ['x',19,0,W,[[9,1.2],[12,2.4],[18,3],[24,1.2],[27.2,1.2],[33,1.2]]],
+ ['z',10,19,D,[[21,1.5]]],['z',14,19,D,[]],['z',22,19,D,[]],['z',26,19,D,[]],
+ ['x',21,0,4,[]],['z',4,21,D,[[23,1.3]]]];
+const WALLS2=[['x',7,0,26,[[3.4,1.2],[9,1.2],[11.4,1.2],[16.6,1.2],[19.4,1.2],[24.6,1.2]]],['z',10,0,7,[]],['z',18,0,7,[]],['z',26,0,7,[[3.5,1.2]]],['x',0,0,26,[]],['z',0,0,19,[]],
+ ['z',8,7,19,[[8.4,1.2],[17.6,1.2]]],['x',19,0,8,[[4,1.2]]],
+ ['x',19,10,14,[[12,2]]],['z',10,19,D,[[19.75,1.1]]],['z',14,19,D,[]],['x',D,10,14,[]]];
+// barred windows between classrooms and corridor: [axis, line, centre, width, floor]. You can see and hear through them.
+const WY0=1.12,WY1=2.28;
+const IWIN=[['x',7,14,1.7,0],['x',7,22,1.7,0],['z',8,11.4,1.7,0],['z',8,14.7,1.7,0],['z',28,8.5,.9,0],['z',28,15.5,1.7,0],['x',7,14,1.7,1],['x',7,22,1.7,1],['z',8,11.2,1.5,1],['z',8,14.9,1.5,1]];
 // low wall round the edge of the roof
-const PARAPET=[['x',0,0,22],['x',22,8,10],['x',22,14,30],['z',0,0,16],['z',30,6,22]];
-// railing round the courtyard, with two gaps you can jump through
-const RAILS=[['x',8,10,20],['x',14,10,20],['z',10,8,12],['z',10,13.2,14],['z',20,8,12],['z',20,13.2,14],['x',17.4,12,14]];
+const PARAPET=[['x',0,26,W],['z',W,0,D],['x',D,0,10],['x',D,14,W],['z',0,19,D]];
+// railing round the quadrangle, with two gaps you can jump through
+const RAILS=[['x',9.5,10.5,25.5],['x',16.5,10.5,25.5],['z',10.5,9.5,12.8],['z',10.5,14,16.5],['z',25.5,9.5,12.8],['z',25.5,14,16.5],['x',20.4,12,14]];
 const DOORH=2.15,TH=.1;
 const SOLID=[],WBOX=[],DOORS=[];   // SOLID: {x0,z0,x1,z1,h}
 for(const[ax,c,a,b,ds,y0]of[...WALLS.map(w=>[...w,0]),...WALLS2.map(w=>[...w,FH])]){const e=ax==='x'?TH:0;let p=a-e;const put=(q0,q1)=>{if(q1-q0<.02)return;const s=ax==='x'?{x0:q0,x1:q1,z0:c-TH,z1:c+TH,y0,h:y0?FH+2.6:H}:{z0:q0,z1:q1,x0:c-TH,x1:c+TH,y0,h:y0?FH+2.6:H};SOLID.push(s);WBOX.push(s)};
- for(const[m,w]of ds){put(p,m-w/2);DOORS.push({ax,c,m,w,y:y0,gate:c===0||c===D?1:0});p=m+w/2}put(p,b+e)}
+ const L=[...ds.map(d=>[...d,0]),...IWIN.filter(q=>q[0]===ax&&q[1]===c&&(q[4]?FH:0)===y0&&q[2]>a&&q[2]<b).map(q=>[q[2],q[3],1])].sort((p,q)=>p[0]-q[0]);
+ for(const[m,w,win]of L){put(p,m-w/2);if(win)for(const[lo,hi]of[[0,WY0],[WY1,y0?2.6:H]]){const g=ax==='x'?{x0:m-w/2,x1:m+w/2,z0:c-TH,z1:c+TH}:{z0:m-w/2,z1:m+w/2,x0:c-TH,x1:c+TH};Object.assign(g,{y0:y0+lo,h:y0+hi});SOLID.push(g);WBOX.push(g)}else DOORS.push({ax,c,m,w,y:y0,gate:c===0||c===D?1:0});p=m+w/2}put(p,b+e)}
 const bar=(ax,c,a,b,t,y0,h,o)=>SOLID.push(ax==='x'?{x0:a,x1:b,z0:c-t,z1:c+t,y0,h,...o}:{z0:a,z1:b,x0:c-t,x1:c+t,y0,h,...o});
 for(const[ax,c,a,b]of PARAPET)bar(ax,c,a,b,.1,FH,FH+1.05);for(const[ax,c,a,b]of RAILS)bar(ax,c,a,b,.04,FH,FH+.95,{rail:1});
 // the staircase: up the east side, half landing at the back, then up the west side
-const ST={x0:10,x1:14,xm:12,z0:17.4,z1:20.6,zb:22,h:FH/2};
-SOLID.push({x0:11.94,x1:12.06,z0:ST.z0,z1:ST.z1,y0:0,h:FH+.95},{x0:10.1,x1:11.94,z0:19.7,z1:21.9,y0:0,h:1.45});
+const ST={x0:10,x1:14,xm:12,z0:20.4,z1:23.6,zb:25,h:FH/2};
+SOLID.push({x0:11.94,x1:12.06,z0:ST.z0,z1:ST.z1,y0:0,h:FH+.95},{x0:10.1,x1:11.94,z0:22.7,z1:24.9,y0:0,h:1.45});
 // floors, as things you can't see or hear through
-const SLAB=[[0,30,0,8],[0,10,8,22],[20,30,8,22],[14,20,14,22],[10,14,14,17.4]].map(b=>({x0:b[0],x1:b[1],z0:b[2],z1:b[3],y0:3,h:FH}));
-for(let i=0;i<4;i++){const a=ST.z0+i*.8;SLAB.push({x0:12,x1:14,z0:a,z1:a+.8,y0:0,h:i*.4+.1},{x0:10,x1:12,z0:a,z1:a+.8,y0:FH-(i+1)*.4-.25,h:FH-(i+1)*.4})}SLAB.push({x0:10,x1:14,z0:20.6,z1:22,y0:0,h:1.5});
-// ceilings of the three closed rooms on the roof
+const SLAB=[[0,W,0,9.5],[0,10,9.5,D],[25.5,W,9.5,D],[14,25.5,16.5,D],[10,10.5,9.5,20.4],[10.5,14,16.5,20.4]].map(b=>({x0:b[0],x1:b[1],z0:b[2],z1:b[3],y0:3,h:FH}));
+for(let i=0;i<4;i++){const a=ST.z0+i*.8;SLAB.push({x0:12,x1:14,z0:a,z1:a+.8,y0:0,h:i*.4+.1},{x0:10,x1:12,z0:a,z1:a+.8,y0:FH-(i+1)*.4-.25,h:FH-(i+1)*.4})}SLAB.push({x0:10,x1:14,z0:ST.z1,z1:ST.zb,y0:0,h:1.5});
+// ceilings of the upper rooms
 for(const r of ROOMS2)if(r.n!=='Terrace')SLAB.push({x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1,y0:FH+2.5,h:FH+2.8});
 // the floor under a point, for somebody whose feet are at height y
 function ground(x,z,y=0){const L=[];if(x>ST.x0&&x<ST.x1&&z>ST.z0){const k=clamp((z-ST.z0)/(ST.z1-ST.z0),0,1);if(x>=ST.xm)L.push(k*ST.h);else L.push(FH-k*ST.h,0)}else{L.push(0);if(!inCourt(x,z))L.push(FH)}let b=-1;for(const h of L)if(h<=y+.5&&h>b)b=h;return b<0?Math.min(...L):b}
 const layer=(x,z,y=0)=>x>ST.x0&&x<ST.x1&&z>ST.z0?(x<ST.xm?(y>1.2?1:0):0):y>2?1:0;
 const same=(a,b)=>Math.abs((a||0)-(b||0))<1.3;
 // size of each kind of thing: width, depth, height
-const KIND={cupboard:[1,.62,1.95],bed:[1.12,2.05,.5],counter:[3.6,.62,.9],counter2:[2.2,.62,.9],fridge:[.72,.7,1.55],drum:[.58,.58,.95],gas:[.34,.34,.66],table:[1.25,.8,.76],sofa:[2,.86,.84],tv:[1.2,.46,1.14],low:[1,.6,.42],altar:[1.7,.7,1.15],rack:[1.7,.42,1.9],carton:[.85,.75,1.25],trunk:[.95,.6,.5],carrom:[.85,.85,.62],sewing:[1.05,.52,1],cutting:[2.3,.95,.88],rolls:[1.8,.42,1.5],dresser:[1,.45,1.5],desk:[1.1,.55,.78],stairs:[1.8,4.2,2.6],scooter:[.62,1.7,1.05],pillar:[.36,.36,H],shoes:[.95,.3,.62],pot:[.4,.4,.5],bench:[1.5,.4,.46],mannequin:[.42,.42,1.6],pump:[.4,.4,1.1],meters:[2,.2,0],mat:[0,0,0],tank:[1.35,1.35,1.55],dish:[.5,.5,.9]};
+const KIND={cupboard:[1,.62,1.95],stall:[1.08,1.3,2.1],under:[1.5,.8,.78],dbench:[1.3,.9,.76],sdesk:[.8,1,.78],labtable:[3.2,1.1,.9],books:[2.2,.5,2.02],bookwall:[2,.36,2.02],longtable:[2.2,.9,.76],pctable:[2.5,.7,1.14],showcase:[1.7,.45,1.85],tt:[2.74,1.52,.76],mats:[2,1.1,.62],basin:[2.4,.46,.86],taps:[2.2,.56,1.02],flag:[1.7,1.7,.48],tree:[2.7,2.7,.46],trunkt:[.62,.62,3],junk:[2.8,1.7,1.3],stallx:[1.08,1.3,2.1],counter:[3.6,.62,.9],drum:[.58,.58,.95],gas:[.34,.34,.66],sofa:[2,.86,.84],rack:[1.7,.42,1.9],carton:[.85,.75,1.25],trunk:[.95,.6,.5],carrom:[.85,.85,.62],desk:[1.1,.55,.78],pillar:[.36,.36,H],pot:[.4,.4,.5],bench:[1.5,.4,.46],tank:[1.35,1.35,1.55],dish:[.5,.5,.9],cycle:[.5,1.7,1.0]};
+const grid3=(k,X,Z,r,y=0,skip=[])=>X.flatMap((x,i)=>Z.map((z,j)=>[k,x,z,r,y])).filter((_,n)=>!skip.includes(n));
 const FURN=[
- ['counter',2.15,.43,0],['counter2',.43,1.85,1],['fridge',5.1,.5,0],['gas',4.3,.32,0],['drum',7.45,.6,0],['table',1.05,5.38,0],
- ['sofa',11,.6,0],['low',11,2.1,0],['tv',12.2,5.62,2],
- ['altar',18,.5,0],['trunk',19.5,1.6,3],
- ['rack',24,2.7,1],['rack',26.4,3.1,0],['carton',20.6,.6,0],['carton',21.5,.55,0],['trunk',29.4,4.6,3],
- ['desk',22.5,7.4,1],['carrom',24.9,11,0],['trunk',22.5,9.2,1],
- ['cutting',26,19.2,0],['sewing',29.5,18.3,3],['sewing',29.5,20.2,3],['rolls',24.2,21.65,2],['mannequin',23,20.6,1],['mannequin',28.5,16.6,0],
- ['dresser',18.8,21.6,2],['desk',14.45,19,1],
- ['scooter',5.25,21.1,0],['scooter',6.1,21.05,0],['scooter',1.3,17,1],
- ['desk',7.55,13.6,3],['trunk',.6,14.4,1],
- ['shoes',8.3,13.2,1],['shoes',21.7,8.6,3],['shoes',13.95,15.72,2],['bench',12.2,6.4,0],
- ['pump',10.9,9,0],['pot',19.4,8.6,0],['pot',10.6,13.4,0],['pot',8.4,6.5,0],['pot',21.6,15.5,0],
- ...[[10,8],[13.33,8],[16.67,8],[20,8],[10,14],[13.33,14],[16.67,14],[20,14],[10,11],[20,11]].map(p=>['pillar',p[0],p[1],0]),
- ...[['tank',24.6,9.2,0],['tank',24.6,11.4,0],['dish',18.6,19.6,0],['dish',2.2,2,0],['drum',8.6,15.3,0],['pot',21,7,0],['pot',9.4,7.2,0],['pot',28.9,21,0],['pot',14.6,21.3,0],['bench',17,15.1,0],['carton',7,.75,0],['desk',.42,17.4,1],['trunk',7.35,17.1,3],['rack',23.7,1.35,0],['trunk',29.4,4.9,3],['carton',28.4,.6,0]].map(f=>[...f,FH])];
-// hiding spots: inside steel cupboards and under beds
+ ...grid3('dbench',[3.9,5.4,6.9],[1.25,3.4,5.45],3),
+ ...grid3('dbench',[11.55,13.05,14.55],[1.25,3.4,5.35],1),
+ ...grid3('dbench',[30,32.2,34.5],[15.2,16.7],2),
+ ...grid3('dbench',[4.2,5.7,7.2],[1.25,3.4,5.45],3,FH,[7]),
+ ...grid3('dbench',[13.6,15.1,16.6],[1.25,3.4,5.35],3,FH,[2]),
+ ...grid3('sdesk',[1.5,3.2,4.9],[10.9,12.6,14.3,16],2,FH,[7]),
+ ['books',20.4,2.6,1],['books',22.1,2.6,1],['books',23.8,2.6,1],['bookwall',18.29,3.6,1],['longtable',22,5.45,0],
+ ['longtable',30,3.4,0],['longtable',32.2,3.4,0],['rack',35.68,5.2,3],['sofa',28.3,.6,0],
+ ['showcase',30,11.66,2],['sofa',30.2,7.56,0],
+ ['labtable',4,10.1,0],['labtable',4,12.6,0],['labtable',4,15,0],['rack',7.68,13.05,3],
+ ['counter',6.6,24.58,2],['longtable',6.4,21.6,0],['bench',6.4,20.85,0],['bench',6.4,22.35,0],['drum',9.5,24.5,0],['drum',9.5,23.8,0],['gas',8.7,24.65,0],
+ ['showcase',14.34,22,1],['bench',21.68,22.3,3],['pot',16.3,24.6,0],['pot',19.7,24.6,0],
+ ['stallx',25.24,24.2,3],['basin',22.34,22,1],
+ ['tt',31,22,0],['rack',31.5,24.68,2],['mats',28.1,24.25,0],['carrom',34.9,20.2,0],
+ ['taps',15.2,18.6,2],['bench',22,7.32,0],['bench',8.32,13,1],['desk',27.62,15.5,3],['pot',10.0,8.9,0],['pot',26.0,17.1,0],['pot',10.0,17.1,0],['pot',26.0,8.9,0],
+ ['flag',14.2,13,0],['tree',21.3,13,0],['trunkt',21.3,13,0],['cycle',20.75,18.35,3],['cycle',22.2,8.4,1],
+ ...[[10.5,9.5],[14.25,9.5],[18,9.5],[21.75,9.5],[25.5,9.5],[10.5,16.5],[14.25,16.5],[18,16.5],[21.75,16.5],[25.5,16.5],[10.5,11.8],[25.5,11.8]].map(p=>['pillar',p[0],p[1],0]),
+ ...[['pctable',20.6,.5,0],['pctable',23.3,.5,0],['pctable',20.6,3.15,2],['pctable',20.6,3.86,0],['pctable',23.4,3.15,2],['pctable',23.4,3.86,0],
+  ['tank',30.4,8.4,0],['tank',30.4,10.6,0],['dish',33.4,20.6,0],['junk',29.2,4.2,0],['junk',18.2,22.6,1],['junk',3,22.6,0],['drum',26.7,6.2,0],['bench',17,18.2,0],['carton',34.9,1,0],['pot',34.9,12.6,0]].map(f=>[...f,FH])];
+// hiding places: steel almirahs, toilet cubicles, and under the big tables
 const SPOTS=[
- ...[[29.58,1.2,3],[8.42,1.1,1],[7.58,5.2,3],[7.58,8,3],[22.42,14.4,1],[21.58,21.1,3],[22.42,17.1,1]].map(p=>({k:'cupboard',x:p[0],z:p[1],r:p[2]})),
- ...[[14.5,.72,3],[28.86,9.9,3],[28.86,14.3,3],[1.16,8.6,1],[15.9,20.85,2]].map(p=>({k:'bed',x:p[0],z:p[1],r:p[2]})),
- ...[['cupboard',29.57,2.6,3],['cupboard',7.57,21,3],['bed',4.6,8.8,0],['bed',27.6,15.6,3],['bed',1.16,20.4,1]].map(p=>({k:p[0],x:p[1],z:p[2],r:p[3],y:FH}))];
+ ...[[31,.42,0],[35.58,1.6,3],[35.58,8.1,3],[.42,11.2,1],[.42,14.8,1],[.42,20,1],[21.58,20.2,3],[26.42,22.4,1],[35.58,23.2,3],[9.58,1.6,3],[35.58,12.75,3],[25.58,1.2,3]].map(p=>({k:'cupboard',x:p[0],z:p[1],r:p[2]})),
+ ...[[25.24,20.9],[25.24,22],[25.24,23.1]].map(p=>({k:'stall',x:p[0],z:p[1],r:3})),
+ ...[[1.8,3.4,1],[16.6,3.4,3],[32,13.5,0],[4,17.3,2],[33,9.8,3]].map(p=>({k:'under',x:p[0],z:p[1],r:p[2]})),
+ ...[['cupboard',25.58,1.3,3],['cupboard',18.42,5.3,1],['cupboard',9.58,1.6,3],['cupboard',7.58,13.05,3],['cupboard',.42,17.9,1],['under',1.8,3.4,1],['under',11.7,3.4,1],['under',4,8.7,0]].map(p=>({k:p[0],x:p[1],z:p[2],r:p[3],y:FH}))];
 const FACE=[[0,1],[1,0],[0,-1],[-1,0]];
 const rect=(x,z,k,r)=>{const[w,d,h]=KIND[k],s=r%2;return{x0:x-(s?d:w)/2,x1:x+(s?d:w)/2,z0:z-(s?w:d)/2,z1:z+(s?w:d)/2,h}};
 for(const[k,x,z,r,y=0]of FURN){const b=rect(x,z,k,r);b.y0=y;b.h+=y;if(b.h-y>.3&&b.x1>b.x0)SOLID.push(b)}
 SPOTS.forEach((s,i)=>{s.i=i;s.y=s.y||0;s.f=FACE[s.r];s.b=rect(s.x,s.z,s.k,s.r);s.b.y0=s.y;s.b.h+=s.y;SOLID.push(s.b);s.px=s.x;s.pz=s.z;
- // where you stand to get in: in front of a cupboard, at the foot of a bed
- const o=s.k==='bed'?1.35:.75;s.fx=s.x+s.f[0]*o;s.fz=s.z+s.f[1]*o});
-// the stone water tank sunk into the courtyard floor
-const TANK2={x0:13.3,z0:9.9,x1:16.7,z1:12.1,curb:.35};SOLID.push({x0:TANK2.x0,x1:TANK2.x1,z0:TANK2.z0,z1:TANK2.z1,y0:0,h:.42,tank:1});
-// Generators: eight places, five are used each round (G.gen). Only the used ones are solid (see dyn).
-const GENB=[1.3,.7,1.1],GENS=[[4.7,3.1,0,0],[24,4.75,2,0],[25.6,8.6,0,0],[6.7,18.7,2,0],[18.4,19.2,2,0],[4.4,12.2,2,0],[26.6,2.9,0,FH],[4,19.3,2,FH]].map(([x,z,r,y],i)=>{const s=r%2,w=s?GENB[1]:GENB[0],d=s?GENB[0]:GENB[1];return{i,x,z,y,r,fx:x+FACE[r][0]*.75,fz:z+FACE[r][1]*.75,b:{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,h:y+GENB[2]}}});
-// Exit gates: r is the way the gate faces into the building, ex is the dark alcove outside (walk into it and you are out)
-const GATES=[{x:8.4,z:D,r:2,w:2.2,lx:7,lz:21.88,fx:7,fz:21.3,ix:8.4,iz:21.2,ex:{x0:7.3,z0:23.2,x1:9.5,z1:25}},{x:26.4,z:0,r:0,w:2.2,lx:27.95,lz:.12,fx:27.95,fz:.7,ix:26.4,iz:.8,ex:{x0:25.3,z0:-3,x1:27.5,z1:-1.2}}].map((g,i)=>({i,y:0,...g,b:{x0:g.x-g.w/2,x1:g.x+g.w/2,z0:g.z-.1,z1:g.z+.1,y0:0,h:H}}));
-for(const g of GATES){const a=g.r===2?D+.1:-3,b=g.r===2?D+3:-.1,l=g.x-g.w/2,r=g.x+g.w/2,e=g.r===2?D+3:-3.2;SOLID.push({x0:l-.2,x1:l,z0:a,z1:b,y0:0,h:H,alc:1},{x0:r,x1:r+.2,z0:a,z1:b,y0:0,h:H,alc:1},{x0:l-.2,x1:r+.2,z0:e,z1:e+.2,y0:0,h:H,alc:1})}
-// Hooks: x,z is where the person hangs, fx,fz where you stand. Not solid.
-const HOOKS=[[15.3,2.3,3,0],[.75,11.8,1,0],[9.4,20.2,3,0],[27.6,21.2,2,0],[29.2,3.1,3,0],[15.9,15.3,2,0],[13,1,0,FH]].map(([x,z,r,y],i)=>({i,x,z,y,r,fx:x+FACE[r][0]*.8,fz:z+FACE[r][1]*.8}));
-// Pallets in doorways. ax 'x': the doorway line runs along x (you walk through it north-south), 'z': along z.
-const PALS=[['z',8,3,1.3,0],['x',14.2,6,2,0],['z',8,11,1.4,0],['z',22,11,1.4,0],['z',22,19,1.3,0],['z',10,18,1.5,0],['x',27,6,1.3,0],['x',25,6,1.3,FH],['z',8,19,1.3,FH]].map(([ax,x,z,w,y],i)=>({i,ax,x,z,y,w,b:ax==='x'?{x0:x-w/2,x1:x+w/2,z0:z-.12,z1:z+.12,y0:y,h:y+.95}:{x0:x-.12,x1:x+.12,z0:z-w/2,z1:z+w/2,y0:y,h:y+.95}}));
-const HATCHES=[[18.7,12.9,0],[3.1,17,0],[18.5,2.4,FH]].map(([x,z,y],i)=>({i,x,z,y}));
+ // where you stand to get in
+ const o=s.k==='under'?.95:s.k==='stall'?1.12:.75;s.fx=s.x+s.f[0]*o;s.fz=s.z+s.f[1]*o});
+// The school gate: scenery, shut all night. ex is the lane outside.
+const GENS=[],HOOKS=[],PALS=[],HATCHES=[];
+const GATES=[{x:18,z:D,r:2,w:2.4,lx:16.4,lz:D-.12,fx:16.4,fz:D-.7,ix:18,iz:D-.8,ex:{x0:16.9,z0:D+1.2,x1:19.1,z1:D+3}}].map((g,i)=>({i,y:0,...g,b:{x0:g.x-g.w/2,x1:g.x+g.w/2,z0:g.z-.1,z1:g.z+.1,y0:0,h:H}}));
+for(const g of GATES){const a=D+.1,b=D+3,l=g.x-g.w/2,r=g.x+g.w/2,e=D+3;SOLID.push({x0:l-.2,x1:l,z0:a,z1:b,y0:0,h:H,alc:1},{x0:r,x1:r+.2,z0:a,z1:b,y0:0,h:H,alc:1},{x0:l-.2,x1:r+.2,z0:e,z1:e+.2,y0:0,h:H,alc:1})}
 // gaps in the terrace railing where you can jump down into the courtyard
-const DROPS=[[20,12.6],[10,12.6]];
-// washing on the lines in the courtyard: you can walk through it but not see through it
-const SHEETS=[{x0:11.6,x1:13.3,z:9.4,c:0xe9dfc6},{x0:13.6,x1:15,z:9.4,c:0xc65b3c},{x0:16.1,x1:17.7,z:9.4,c:0x7fa9b5},{x0:12.3,x1:14,z:12.7,c:0xd9a441},{x0:15.6,x1:17.4,z:12.7,c:0xe6e2d3},{x0:11.5,x1:13.3,z:3.4,c:0x9fc0a8,y:FH},{x0:13.7,x1:15.3,z:3.4,c:0xd98a6a,y:FH},{x0:17,x1:18.8,z:5.4,c:0xe9dfc6,y:FH}];SHEETS.forEach(s=>s.y=s.y||0);
+const DROPS=[[25.5,13.4],[10.5,13.4]];
+// the watchman's washing on the terrace: you can walk through it but not see through it. ln: where its line runs
+const SHEETS=[{x0:28.9,x1:30.6,z:15,c:0xe9dfc6,ln:[28.4,33.6,.09]},{x0:31.2,x1:32.8,z:15,c:0x7fa9b5,ln:[28.4,33.6,.09]},{x0:28.7,x1:30.3,z:17.6,c:0xd9a441,ln:[28.4,33.6,.09]},{x0:21.4,x1:23,z:20.4,c:0xe6e2d3,ln:[20.8,24.8,.09]}].map(s=>({...s,y:FH}));
 const SIGHT=[...SOLID.filter(s=>!s.rail&&s.h-s.y0>=.45),...SLAB,...SHEETS.map(s=>({x0:s.x0,x1:s.x1,z0:s.z-.03,z1:s.z+.03,y0:s.y+.35,h:s.y+1.95,cloth:1}))],SOUND=[...WBOX,...SLAB];
 // Things that change during a round: generators in use, closed gates, dropped pallets. dyn(G) rebuilds the list; call it when any of them changes.
 const DYN=[];let _dynKey='';
@@ -113,7 +120,7 @@ function ray(ax,az,ya,bx,bz,yb,list){const dx=bx-ax,dz=bz-az,dy=yb-ya;for(const 
 function collide(p,rad=.27,list=SOLID){const lo=(p.y||0)+.4,hi=(p.y||0)+1.5;for(let k=0;k<(list===SOLID?4:2);k++)for(const s of k%2&&list===SOLID?DYN:list){if(s.h<lo||(s.y0||0)>hi)continue;const cx=clamp(p.x,s.x0,s.x1),cz=clamp(p.z,s.z0,s.z1),dx=p.x-cx,dz=p.z-cz,d=dx*dx+dz*dz;if(d>=rad*rad)continue;
  if(d>1e-9){const m=Math.sqrt(d);p.x=cx+dx/m*rad;p.z=cz+dz/m*rad}else{const e=[p.x-s.x0,s.x1-p.x,p.z-s.z0,s.z1-p.z],i=e.indexOf(Math.min(...e));if(i===0)p.x=s.x0-rad;else if(i===1)p.x=s.x1+rad;else if(i===2)p.z=s.z0-rad;else p.z=s.z1+rad}}}
 const boxDist=(b,x,z)=>hyp(x-clamp(x,b.x0,b.x1),z-clamp(z,b.z0,b.z1));
-const SHUTTER={x0:3.9,x1:4.1,z0:19.35,z1:20.65,h:2.2};
+const SHUTTER={x0:3.9,x1:4.1,z0:22.35,z1:23.65,h:2.2};
 // walking grid for computer players: layer 0 is the ground floor and first flight, layer 1 the second flight and terrace
 const GS=.25,GW=W/GS,GD=D/GS,GN=GW*GD,GRID=new Uint8Array(GN*2);
 for(let l=0;l<2;l++){const y=l*FH,S=SOLID.filter(s=>s.h>=y+.4&&(s.y0||0)<=y+1.5);for(let j=0;j<GD;j++)for(let i=0;i<GW;i++){const x=(i+.5)*GS,z=(j+.5)*GS;GRID[l*GN+j*GW+i]=l&&(inCourt(x,z)||x>ST.xm&&x<ST.x1&&z>ST.z0)||S.some(s=>boxDist(s,x,z)<.3)?1:0}}
@@ -122,11 +129,11 @@ const GDY=new Uint8Array(GN*2);
 function gridDyn(){GDY.fill(0);for(const s of DYN){const l=(s.y0||0)>2?1:0,v=s.k==='pal'?2:1;for(let j=Math.max(0,Math.floor((s.z0-.35)/GS));j<Math.min(GD,(s.z1+.35)/GS);j++)for(let i=Math.max(0,Math.floor((s.x0-.35)/GS));i<Math.min(GW,(s.x1+.35)/GS);i++)if(boxDist(s,(i+.5)*GS,(j+.5)*GS)<.3){const n=l*GN+j*GW+i;if(GDY[n]!==1)GDY[n]=v}}}
 const shutCell=n=>GRID[n]||GDY[n]===1;
 const cell=(x,z,l=0)=>l*GN+clamp(Math.floor(z/GS),0,GD-1)*GW+clamp(Math.floor(x/GS),0,GW-1),nodeAt=n=>{const l=n>=GN?1:0,c=n-l*GN;return[(c%GW+.5)*GS,((c/GW|0)+.5)*GS,l]};
-function nearFree(x,z,l=0){const n=cell(x,z,l);if(!shutCell(n))return n;const c=n-l*GN,ci=c%GW,cj=c/GW|0,y=l*FH+1.9;let b=-1,bd=1e9;for(let r=1;r<14&&b<0;r++)for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(i<0||j<0||i>=GW||j>=GD||shutCell(l*GN+j*GW+i))continue;const px=(i+.5)*GS,pz=(j+.5)*GS,d=hyp(px-x,pz-z)+(sees(x,z,y,px,pz,y,WBOX)?0:9);if(d<bd){bd=d;b=l*GN+j*GW+i}}return b}
+function nearFree(x,z,l=0){const n=cell(x,z,l);if(!shutCell(n))return n;const c=n-l*GN,ci=c%GW,cj=c/GW|0,y=l*FH+.6;let b=-1,bd=1e9;for(let r=1;r<14&&b<0;r++)for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(i<0||j<0||i>=GW||j>=GD||shutCell(l*GN+j*GW+i))continue;const px=(i+.5)*GS,pz=(j+.5)*GS,d=hyp(px-x,pz-z)+(sees(x,z,y,px,pz,y,WBOX)?0:9);if(d<bd){bd=d;b=l*GN+j*GW+i}}return b}
 const clearLine=(a,b,pal)=>{if(a[2]!==b[2])return false;const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/.12);for(let i=0;i<=n;i++){const c=cell(lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n),a[2]);if(GRID[c]||GDY[c]===1||GDY[c]&&!pal)return false}return true};
-const LI=ST.xm/GS,LJ0=Math.ceil(20.9/GS),LJ1=Math.floor(21.6/GS),gC=new Float32Array(GN*2),gF=new Int32Array(GN*2),gD=new Uint8Array(GN*2);
+const LI=ST.xm/GS,LJ0=Math.ceil(23.9/GS),LJ1=Math.floor(24.6/GS),gC=new Float32Array(GN*2),gF=new Int32Array(GN*2),gD=new Uint8Array(GN*2);
 // one-way links: jumping from the terrace into the courtyard through the gaps in the railing
-const HOP=new Map();for(const[x,z]of DROPS)for(const o of[-.25,0,.25]){const s=x<15?1:-1;HOP.set(cell(x-.4*s,z+o,1),cell(x+.6*s,z+o,0))}
+const HOP=new Map();for(const[x,z]of DROPS)for(const o of[-.25,0,.25]){const s=x<W/2?1:-1;HOP.set(cell(x-.4*s,z+o,1),cell(x+.6*s,z+o,0))}
 // smallest-first queue used by route and flood
 const qk=new Float32Array(GN*18),qv=new Int32Array(GN*18);let qn=0;
 const qPush=(k,v)=>{if(qn>=qk.length)return;let i=qn++;while(i){const p=i-1>>1;if(qk[p]<=k)break;qk[i]=qk[p];qv[i]=qv[p];i=p}qk[i]=k;qv[i]=v};

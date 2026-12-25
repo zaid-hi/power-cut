@@ -146,7 +146,7 @@ class Bot{
   const s=this.spot;
   if(canReachSpot(p,s,1.55)){
    this.stop();this.turn(botYaw(p,s),dt);
-   p.pitch=damp(p.pitch,s.k==='bed'?-.55:-.22,12,dt);
+   p.pitch=damp(p.pitch,s.k==='under'?-.5:-.22,12,dt);
    this.inspect+=dt;
    if(!ready||this.inspect<(this.witness?.35:L.inspect))return;
    H.act(this.id,{a:'check',i:s.i});this.checked.add(s.i);
