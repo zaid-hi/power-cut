@@ -2,7 +2,7 @@
 const FXQUAD=(()=>{const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const m=new THREE.Mesh(g);m.frustumCulled=false;return m})(),FXCAM=new THREE.Camera;
 const fxPass=(frag,u,def={})=>new THREE.ShaderMaterial({defines:def,uniforms:u,depthTest:false,depthWrite:false,blending:THREE.NoBlending,toneMapped:false,vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'precision highp float;precision highp sampler2D;varying vec2 vUv;\n'+frag});
 const FXG={bayer:`float bay(vec2 p){ivec2 i=ivec2(p)&3;int k=i.x^i.y;return(float(((k&1)<<3)|((i.y&1)<<2)|((k>>1)<<1)|(i.y>>1))+.5)/16.;}`,
- sky:`vec3 sky(vec3 d,sampler2D nz,float t,vec3 md){float h=max(d.y,0.);vec2 p=d.xz/(h+.22);float c=texture2D(nz,p*.05+t*.0016).r*.65+texture2D(nz,p*.13-t*.002).g*.35;float m=max(0.,dot(d,md));vec3 s=mix(vec3(.016,.022,.029),vec3(.005,.008,.013),smoothstep(0.,.7,h));s*=.35+.9*c;s+=vec3(.20,.26,.33)*(pow(m,9.)*.09+pow(m,90.)*.45)*smoothstep(.75,.3,c);return s;}`};
+ sky:`vec3 sky(vec3 d,sampler2D nz,float t,vec3 md){float h=max(d.y,0.);vec2 p=d.xz/(h+.22);float c=texture2D(nz,p*.05+t*.0016).r*.65+texture2D(nz,p*.13-t*.002).g*.35;float m=max(0.,dot(d,md));vec3 s=mix(vec3(.016,.022,.029),vec3(.005,.008,.013),smoothstep(0.,.7,h));s+=vec3(.034,.033,.031)*exp(-h*5.5);s*=.35+.9*c;s+=vec3(.20,.26,.33)*(pow(m,9.)*.09+pow(m,90.)*.45)*smoothstep(.75,.3,c);return s;}`};
 class Pipeline{
  constructor(r){this.r=r;this.w=this.h=2;this.q=-1;this.f=0;this.K={bn:0,tk:0};this.bp=new THREE.Vector3;r.info.autoReset=false;
   const gl=r.getContext(),e=r.extensions;this.ok=!!(e.has('EXT_color_buffer_float')||e.has('EXT_color_buffer_half_float'));this.r32=e.has('EXT_color_buffer_float');
@@ -21,7 +21,7 @@ vec3 P(vec2 u){float z=textureLod(tL,u,0.).r;return vec3((u*2.-1.)*uP*z,z);}
 void main(){vec3 p=P(vUv);if(p.z>40.){gl_FragColor=vec4(1.);return;}vec2 q=1./uR;vec3 a=P(vUv+vec2(q.x,0.))-p,b=p-P(vUv-vec2(q.x,0.)),c=P(vUv+vec2(0.,q.y))-p,d=p-P(vUv-vec2(0.,q.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));if(n.z>0.)n=-n;
  float r0=bay(gl_FragCoord.xy),ph=r0*6.2832,s=0.,rr=min(uRad/(p.z*uP.y)*.5,.22);
  for(int i=0;i<AON;i++){float f=(float(i)+r0)/float(AON),t=ph+float(i)*2.39996;vec2 u=vUv+vec2(cos(t)*uR.y/uR.x,sin(t))*rr*(f*f*.9+.05);vec3 v=P(clamp(u,0.,1.))-p;float vv=dot(v,v),vn=dot(v,n)-.012*p.z*.25-.004;s+=max(0.,vn)/(vv+.012)*smoothstep(uRad*uRad*1.6,uRad*uRad*.4,vv)*uRad;}
- float o=pow(max(0.,1.-s*2.3/float(AON)),1.8);gl_FragColor=vec4(o,o,o,1.);}`,{tL:T(),uR:V(1,1),uP:V(1,1),uRad:N(.62)},{AON:10});
+ float o=pow(max(0.,1.-s*1.9/float(AON)),1.5);gl_FragColor=vec4(o,o,o,1.);}`,{tL:T(),uR:V(1,1),uP:V(1,1),uRad:N(.62)},{AON:10});
   this.mBlur=fxPass(`uniform sampler2D tX,tL;uniform vec2 uPx;void main(){float z=textureLod(tL,vUv,0.).r,w=0.;vec4 s=vec4(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 u=vUv+(vec2(x,y)-1.5)*uPx+uPx*.5;float k=1./(.02+abs(textureLod(tL,u,0.).r-z)/z);s+=textureLod(tX,u,0.)*k;w+=k;}gl_FragColor=s/w;}`,{tX:T(),tL:T(),uPx:V(1,1)});
   const tor=k=>`uniform sampler2D tS${k};uniform mat4 uSM${k};uniform vec3 uTP${k},uTD${k},uTC${k};uniform vec4 uTA${k};`;   // A: cos outer, cos inner, distance, decay
   const beam=(k,n)=>`if(uTC${k}.x+uTC${k}.y+uTC${k}.z>.001){vec3 co=ro-uTP${k};float c2=uTA${k}.x*uTA${k}.x,dv=dot(rd,uTD${k}),cv=dot(co,uTD${k}),a=dv*dv-c2,b=dv*cv-dot(rd,co)*c2,c=cv*cv-dot(co,co)*c2,h=b*b-a*c,ta=0.,tb=0.;
@@ -40,7 +40,7 @@ void main(){float z=textureLod(tL,vUv,0.).r;vec4 v=uPI*vec4(vUv*2.-1.,1.,1.);vec
   if(p.y>5.9)l.r=0.;vec3 c=vec3(.90,1.,.88)*l.r*uTube*.28+(vec3(1.,.45,.13)*l.g*uLamp*.55+vec3(.40,.56,.78)*l.b*uMoon*.11)*lum;
   if(uMC.z>.0005){vec4 s=uMM*vec4(p,1.);float sh=all(lessThan(abs(s.xyz-.5),vec3(.5)))?step(s.z-.002,unpackRGBAToDepth(textureLod(tM,s.xy,0.))):0.;float m=dot(rd,-uMD);c+=uMC*sh*.75*(.30+.9*pow(max(0.,-m),6.)+.25*m*m);}
   c*=mix(1.,exp(-max(0.,p.y-1.6)*.26),lum);col+=c*d*tr*dt;tr*=exp(-d*dt);}
- float rest=max(0.,min(tz,70.)-24.);float tf=exp(-rest*uDen*.42);col+=tr*(1.-tf)*vec3(.030,.042,.058)*uMoon*.24*lum;tr*=tf;
+ float rest=max(0.,min(tz,70.)-24.);float tf=exp(-rest*uDen*.42);col+=tr*(1.-tf)*vec3(.034,.042,.052)*uMoon*.42*lum;tr*=tf;
  ${beam(0,'TST')}
  ${beam(1,'(TST/2+1)')}
  for(int i=0;i<LMP;i++){vec3 o=ro-uLp[i].xyz;float b=dot(rd,o),c=sqrt(max(.0001,dot(o,o)-b*b)+.004);float g=(atan((min(tz,40.)+b)/c)-atan(b/c))/c;col+=uLc[i]*g*uDen*.075*uLp[i].w*exp(-length(o)*uDen*.5);}
@@ -119,12 +119,25 @@ void main(){vec2 e=vUv-.5;float r2=dot(e,e);vec2 ca=e*r2*uCA;vec4 c0=textureLod(
   for(let i=this.bl.length-1;i>0;i--){const s=this.bl[i];this.mUp.uniforms.tX.value=s.texture;this.mUp.uniforms.uPx.value.set(1/s.width,1/s.height);this.mUp.uniforms.uK.value=.85;this.draw(this.mUp,this.bl[i-1])}
   this.t('film');const O=this.mOut.uniforms;O.tB.value=this.bl[0].texture;O.uBl.value=no.bloom?0:.38;O.uEx.value=(o.exposure||1)*(o.bright||1);O.uTM.value=no.aces?0:1;O.uHurt.value=o.hurt||0;O.uChase.value=o.chase||0;O.uSkyK.value=flat?.5:0;O.uCA.value=this.q>0?.0045+.012*(o.hurt||0)+.004*(o.chase||0):0;
   if(this.ldr){this.draw(this.mOut,this.ldr);this.mFX.uniforms.tX.value=this.ldr.texture;this.mFX.uniforms.uPx.value.set(1/this.a,1/this.b);this.draw(this.mFX,null)}else this.draw(this.mOut,null);this.t(null);r.autoClear=ac}
- // compile everything before the round so nothing hitches: await p.warm(scene,camera,o) once the world and people are in the scene
- async warm(scene,cam,o){if(!scene.environment){scene.environment=this.env;scene.environmentIntensity=.55}this.r.setRenderTarget(this.ok&&this.main||null);try{await this.r.compileAsync(scene,cam)}catch(e){console.warn(e)}this.r.setRenderTarget(null);if(o){this.render(scene,cam,o);this.render(scene,cam,o)}}
+ // compile everything before the round so nothing hitches: await p.warm(scene,camera,o,on) once the world and people are in the scene
+ // on(0..1) reports real progress. Firefox cannot build shaders in the background, so there they go one at a time with a pause after each
+ async warm(scene,cam,o,on=()=>{}){const r=this.r,gl=r.getContext(),nap=ms=>new Promise(f=>setTimeout(f,ms)),P=()=>r.info.programs;if(!scene.environment){scene.environment=this.env;scene.environmentIntensity=.55}
+  // waits for the programs made since number n, then lets the page draw. (A fence looks nicer, but Firefox answers those over a second late)
+  const done=async n=>{for(const p of P().slice(n))gl.getProgramParameter(p.program,gl.LINK_STATUS);await nap(16)};
+  try{if(r.extensions.has('KHR_parallel_shader_compile')){r.setRenderTarget(this.ok&&this.main||null);r.compile(scene,cam);this._fxWarm();const A=P().slice();for(const t=now();now()-t<120;){const k=A.filter(p=>p.isReady()).length;on(k/A.length*.85);if(k===A.length)break;await nap(30)}}
+   else{const L=[],seen=new Set;scene.traverse(m=>{if(!m.material||!(m.isMesh||m.isPoints||m.isLine||m.isSprite))return;const k=[].concat(m.material).map(x=>x.id)+'|'+(m.geometry?m.geometry.id:0)+(m.isInstancedMesh?'i':'')+(m.receiveShadow?'r':'');if(!seen.has(k)){seen.add(k);L.push(m)}});
+    for(let i=0;i<L.length;i++){const n=P().length;r.setRenderTarget(this.ok&&this.main||null);r.compile({traverse:f=>f(L[i]),traverseVisible(){}},cam,scene);if(P().length>n){await done(n);on((i+1)/L.length*.8)}}
+    const F=this._fxList();for(let i=0;i<F.length;i++){const n=P().length;this._fxWarm(F[i]);await done(n);on(.8+.05*(i+1)/F.length)}}
+   // pictures go to the graphics card a few at a time
+   const T=new Set;scene.traverse(m=>{for(const x of[].concat(m.material||[]))for(const k of['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(x[k]&&x[k].image)T.add(x[k])});let i=0,t=now();for(const x of T){r.initTexture(x);i++;if(now()-t>.03){on(.85+.15*i/T.size);await nap(4);t=now()}}}catch(e){console.warn(e)}
+  r.setRenderTarget(null);on(1);await nap(0);if(o){this.render(scene,cam,o);await nap(4);this.render(scene,cam,o)}}
+ // the picture stage's own shaders, each with the kind of target it is drawn to
+ _fxList(){return this.ok?[this.mDepth,this.mAO,this.mBlur,this.mFog,this.mPre,this.mDn,this.mUp,this.mOut,...(this.ldr?[this.mFX]:[])]:[]}
+ _fxWarm(m){for(const x of m?[m]:this._fxList()){FXQUAD.material=x;this.r.setRenderTarget(x===this.mFX||x===this.mOut&&!this.ldr?null:this.half);this.r.compile(FXQUAD,FXCAM)}}
  // the tank's water: mirror picture, rain rings, highlights from torch and moon, see-through when you look straight down
  static water(rect=typeof TANK2==='undefined'?{x0:13.3,z0:9.9,x1:16.7,z1:12.1}:TANK2,y=.012){const m=new THREE.MeshStandardMaterial({color:0,roughness:.07,metalness:0,transparent:true,depthWrite:true});m.blending=THREE.CustomBlending;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;m.customProgramCacheKey=()=>'fxw'+FXQ;_lit.add(new WeakRef(m));
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,LU,{uFx:{value:new THREE.Vector4(0,0,0,1)},uSss:{value:new THREE.Vector4},uThin:{value:0}});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=vec3(0.,1.,0.);');
-   s.fragmentShader=`#define FXQ ${FXQ}\n#define FXTAP 8\n#define WW ${W}.\n#define DD ${D}.\n`+s.fragmentShader.replace('#include <common>','#include <common>'+FX_HEAD).replace('#include <shadowmap_pars_fragment>',FX_SHADOW)
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,LU,{uFx:{value:new THREE.Vector4(0,0,0,1)},uSss:{value:new THREE.Vector4},uThin:{value:0},uMask:{value:0},uNT:{value:8}});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=vec3(0.,1.,0.);');
+   s.fragmentShader=`#define FXQ ${FXQ}\n#define FXTAP 8\n#define WW ${W}.\n#define DD ${D}.\n`+s.fragmentShader.replace('#include <common>','#include <common>'+FX_HEAD).replace('#include <shadowmap_pars_fragment>',FX_SHADOW).replace('#include <lights_fragment_begin>',fxLights(false,false))
    .replace('#include <normal_fragment_maps>',`vec2 wp=vWP.xz;float e=.035;
 #define WV(q) (texture2D(uNoise,(q)*.23+uTime*vec2(.011,.017)).r*.6+texture2D(uNoise,(q)*.61-uTime*vec2(.021,.013)).g*.3)
 float w0=WV(wp);vec2 sl=vec2(WV(wp+vec2(e,0.))-w0,WV(wp+vec2(0.,e))-w0)/e*.045;sl+=fxRings(wp,uTime)*.15+fxRings(wp*1.7+3.1,uTime*1.13)*.08;vec3 wN=normalize(vec3(-sl.x,1.,-sl.y));normal=normalize((viewMatrix*vec4(wN,0.)).xyz);`)
