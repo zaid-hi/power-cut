@@ -74,3 +74,6 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{f
 @media(max-height:860px){#sett .f{min-height:34px}#sett .hint{margin:2px 0}}
 
 #keys.obscured{visibility:hidden}
+
+/* inside a hiding place the way out stays below the view, and fades while he is near */
+#use{transition:opacity .3s}#use.low{top:82%}#use.dim{opacity:.4}
