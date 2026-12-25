@@ -65,8 +65,16 @@ function skinMat(R,o={}){const[c,n,r]=R.tex,m=new THREE.MeshStandardMaterial({ma
  if(typeof patchLit==='function')patchLit(m,{sss:o.sss,rim:o.rim===undefined?.25:o.rim,wet:.5,noise:0});
  const u=m.userData.hurt={value:0},p=m.onBeforeCompile,k=m.customProgramCacheKey;m.onBeforeCompile=(s,g)=>{p&&p.call(m,s,g);s.uniforms.uHurt=u;s.vertexShader='varying vec3 vBP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position;');
   s.fragmentShader='#define PPL\n'+s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHurt;varying vec3 vBP;'+BLOOD_GLSL).replace('#include <map_fragment>',`#include <map_fragment>
-float bldK=0.;if(uHurt>.01){float bn=pbn(vBP*vec3(13.,7.,13.))*.55+pbn(vBP*34.)*.3+pbn(vBP*90.)*.15;float d1=length((vBP-vec3(.10,1.08,-.11))*vec3(1.,.62,1.)),d2=length((vBP-vec3(-.14,1.40,.03))*vec3(1.,.8,1.)),d3=length((vBP-vec3(.11,.78,-.08))*vec3(1.4,.42,1.));bldK=max(max(smoothstep(.20,.05,d1-(bn-.5)*.30),smoothstep(.12,.02,d2-(bn-.5)*.22)*.8),smoothstep(.13,.02,d3-(bn-.55)*.26)*.8)*uHurt;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.004,.003)*(.6+.8*bn),bldK*.92);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.34,bldK*.8);')};
- if(o.two&&R.parts){const b=m.onBeforeCompile;m.onBeforeCompile=(s,g)=>{b.call(m,s,g);s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=.03+.97*smoothstep(.0002,.0012,dot(diffuseColor.rgb,vec3(.34)));\n#include <opaque_fragment>')}}m.customProgramCacheKey=()=>(k?k.call(m):'')+'ppl'+(R.parts?'k':'');return m}
+float bldK=0.;vec3 pGr=vec3(0.);if(uHurt>.01){float bn=pbn(vBP*vec3(13.,7.,13.))*.55+pbn(vBP*34.)*.3+pbn(vBP*90.)*.15;float d1=length((vBP-vec3(.10,1.08,-.11))*vec3(1.,.62,1.)),d2=length((vBP-vec3(-.14,1.40,.03))*vec3(1.,.8,1.)),d3=length((vBP-vec3(.11,.78,-.08))*vec3(1.4,.42,1.));bldK=max(max(smoothstep(.20,.05,d1-(bn-.5)*.30),smoothstep(.12,.02,d2-(bn-.5)*.22)*.8),smoothstep(.13,.02,d3-(bn-.55)*.26)*.8)*uHurt;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.004,.003)*(.6+.8*bn),bldK*.92);}`).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(dot(normal,vViewPosition)<0.){normal=-normal;\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2]=normal;\n#endif\n}').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+pGr-dot(pGr,normal)*normal);').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+if(uHole<-.5){
+// hair and black cloth are never glossy; cloth gets a fine weave, skin fine unevenness
+float pCl=smoothstep(.60,.70,texelRoughness.g),pDk=1.-smoothstep(.012,.05,dot(diffuseColor.rgb,vec3(.33)));
+{vec4 a=texture2D(uNoise,vMapUv*vec2(9.,5.6)),b=texture2D(uNoise,vMapUv*vec2(41.,26.)+.3);float f=(a.g-.5)*.5+(b.g-.5);
+diffuseColor.rgb*=1.+f*mix(.10,.42,pCl);roughnessFactor=clamp(roughnessFactor+f*.22+pCl*.08,.3,1.);roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.8),pDk);}
+}else{vec3 q=vBP*vec3(150.,95.,150.);float n0=pbn(q),n1=pbn(vBP*31.);vec3 gr=vec3(pbn(q+vec3(.6,0.,0.)),pbn(q+vec3(0.,.6,0.)),pbn(q+vec3(0.,0.,.6)))-n0;
+pGr=gr*(.55+.5*n1);roughnessFactor=clamp(roughnessFactor*(.92+.35*n1)+(n0-.5)*.25+.06,.12,1.);diffuseColor.rgb*=.8+.4*n0;}
+roughnessFactor=mix(roughnessFactor,.34,bldK*.8);`)};
+ {const b=m.onBeforeCompile,h={value:R.parts?(o.two?1:0):-1};m.onBeforeCompile=(s,g)=>{b.call(m,s,g);s.uniforms.uHole=h;s.fragmentShader='uniform float uHole;\n'+s.fragmentShader.replace('#include <opaque_fragment>','if(uHole>.5)outgoingLight*=.03+.97*smoothstep(.0002,.0012,dot(diffuseColor.rgb,vec3(.34)));\n#include <opaque_fragment>')}}m.customProgramCacheKey=()=>(k?k.call(m):'')+'ppl';return m}
 
 // ---- one body on screen
 const FAKE_BONES=[];
@@ -86,7 +94,7 @@ function gait(P,set,v,ph,t,idle){const G=GAIT[set];let i=0;while(i<G.length-2&&v
 
 class Person{
  constructor(scene,o,killer){this.o=o;this.k=!!killer;const R=this.R=People.r[killer?'k':'p'+o%6],F=this.F=!killer&&!!FOLK_F[o%6],g=this.g=new THREE.Group;scene.add(g);g.rotation.order='YXZ';this.sc=killer?1.1:[1,.98,1.01,.97,.985,.965][o%6];
-  this.mat=skinMat(R,killer?{two:1,rim:.34,sss:{color:0x3a3426,strength:.15}}:{sss:{color:0xc04c30,strength:.9,thin:.2},rim:.48,two:o%6===3||o%6===1||o%6===5});this.rig=new Rig(R,this.mat);g.add(this.rig.m);g.scale.setScalar(this.sc);
+  this.mat=skinMat(R,killer?{two:1,rim:.34,sss:{color:0x3a3426,strength:.15}}:{sss:{color:0xc04c30,strength:.9,thin:.2},rim:.3});this.rig=new Rig(R,this.mat);g.add(this.rig.m);g.scale.setScalar(this.sc);
   this.P=new Pose;this.S={};this.w={};this.ph=Math.random();this.v=0;this.hu=0;this.t0=Math.random()*50;this.yaw=null;this.yr=0;this.mv=0;this.ls='';this.ts=0;this.vt=9;this.sw=9;this.fr=0;this.lx=0;this.ly=0;this.nt=0;this.px=null;this.br=0;
   this.mz=new THREE.Vector3;this.dir=new THREE.Vector3(0,0,-1);this.hand={L:new THREE.Matrix4,R:new THREE.Matrix4};if(this.k&&typeof dressKiller==='function')dressKiller(this)}
  pose(n){return this.S[n]||(this.S[n]=new Pose)}
@@ -213,13 +221,20 @@ function bladeGeo(){if(KB.g)return KB.g;const n=46,P=[],U=[],I=[];let x=0,y=.075
  for(let i=0;i<n;i++)for(let s=0;s<2;s++)for(let k=0;k<3;k++){const b=i*8+s*4+k,c=b+8;s?I.push(b,b+1,c,c,b+1,c+1):I.push(b,c,b+1,b+1,c,c+1)}for(let i=0;i<n;i++){const b=i*8,c=b+8;I.push(b,b+4,c,c,b+4,c+4)}
  let g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g=g.toNonIndexed();g.computeVertexNormals();
  {const p=g.attributes.position,N=g.attributes.normal,m=new Map;for(let i=0;i<p.count;i++){const f=Math.round(N.getZ(i)*2),k=[p.getX(i).toFixed(4),p.getY(i).toFixed(4),p.getZ(i).toFixed(5),f].join();const v=m.get(k)||m.set(k,new THREE.Vector3).get(k);v.x+=N.getX(i);v.y+=N.getY(i);v.z+=N.getZ(i);v.l=(v.l||[]);v.l.push(i)}for(const v of m.values()){const q=v.clone().normalize();for(const i of v.l)N.setXYZ(i,q.x,q.y,q.z)}}return KB.g=g}
-function gearMat(o={}){const m=new THREE.MeshStandardMaterial({map:KB.t[0],normalMap:KB.t[1],roughnessMap:KB.t[2],metalnessMap:KB.t[2],metalness:.75,roughness:1,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,...o});if(typeof patchLit==='function')patchLit(m,{rim:.1,wet:.4});return m}
+// The killer's things in the world and in his own hands use one shader; uSpill is 0 in the world
+function spillOn(m){const S=m.userData.spill={u:{value:0}},p=m.onBeforeCompile,k=m.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{p&&p.call(m,s,r);s.uniforms.uSpill=S.u;s.fragmentShader='uniform float uSpill;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`{vec3 vd=normalize(vViewPosition),l1=normalize(vec3(.15,.80,-.05)),l2=normalize(vec3(-.75,.25,.30));float a=max(0.,dot(normal,l1)*.7+.3),b=max(0.,dot(normal,l2));vec3 h1=normalize(l1+vd),h2=normalize(l2+vd);float gl=exp2(9.*(1.-roughnessFactor));float sp=(pow(max(0.,dot(normal,h1)),gl)*.9+pow(max(0.,dot(normal,h2)),gl)*.35)*(gl+6.)*.05*mix(.05,.6,metalnessFactor);vec3 al=diffuseColor.rgb;
+#ifdef PPL
+float dn=pbn(vBP*260.);sp*=.6+.9*dn*dn;
+#endif
+outgoingLight+=uSpill*vec3(1.,.86,.66)*(al*(a*a*.9+b*.35)+mix(vec3(1.),al,metalnessFactor)*sp);}
+#include <opaque_fragment>`)};m.customProgramCacheKey=()=>(k?k.call(m):'')+'vm';return m}
+function gearMat(o={}){const m=new THREE.MeshStandardMaterial({map:KB.t[0],normalMap:KB.t[1],roughnessMap:KB.t[2],metalnessMap:KB.t[2],metalness:.75,roughness:1,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,...o});if(typeof patchLit==='function')patchLit(m,{rim:.1,wet:.4});return spillOn(m)}
 function makeBlade(vm){const g=new THREE.Group,M=gearMat(),add=(h,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const k=new THREE.Mesh(h,m);k.position.set(x,y,z);k.scale.set(sx,sy,sz);k.castShadow=k.receiveShadow=true;g.add(k);return k};add(bladeGeo(),M);
  // tang, two rivets, a grip wound with black insulating tape
- const pr=[];for(let i=0;i<=60;i++){const u=i/60;pr.push(new THREE.Vector2(i===0||i===60?.001:.0145+.0025*Math.sin(u*Math.PI)+.0012*((i%4)/4)+(u<.07?.004:0),lerp(-.085,.082,u)))}const tape=new THREE.MeshStandardMaterial({color:0x0c0c0d,roughness:.5});if(typeof patchLit==='function')patchLit(tape,{rim:.2});g.userData.m=[M,tape];
+ const pr=[];for(let i=0;i<=60;i++){const u=i/60;pr.push(new THREE.Vector2(i===0||i===60?.001:.0145+.0025*Math.sin(u*Math.PI)+.0012*((i%4)/4)+(u<.07?.004:0),lerp(-.085,.082,u)))}const tape=new THREE.MeshStandardMaterial({color:0x0c0c0d,roughness:.5});if(typeof patchLit==='function')patchLit(tape,{rim:.2});spillOn(tape);g.userData.m=[M,tape];
  add(new THREE.LatheGeometry(pr,vm?28:14),tape,0,0,0,1.25,1,.85);const c=new THREE.CylinderGeometry(.0205,.0195,.014,18);add(c,M,0,.083,0,1.3,1,.8);return g}
 function makeTorch(vm){const g=new THREE.Group,N=vm?40:18,p=[[.001,-.112],[.014,-.112],[.0175,-.108],[.0178,-.100],[.0165,-.098],[.0165,-.094],[.0175,-.092]];for(let i=0;i<14;i++){const y=-.086+i*.0095;p.push([.0172,y],[.0178,y+.002],[.0178,y+.006],[.0172,y+.008])}p.push([.0175,.052],[.019,.060],[.024,.078],[.0315,.094],[.0335,.100],[.0335,.120],[.0315,.123],[.0300,.122],[.0290,.116]);const h=new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(...a)),N);
- const M=gearMat({color:0xd8d2c4,metalness:.8,normalScale:new THREE.Vector2(.35,.35)}),b=new THREE.Mesh(h,M);b.castShadow=!vm;b.receiveShadow=true;const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.030,.008),M);s.position.set(.0,.028,.0185);const s2=new THREE.Mesh(new THREE.BoxGeometry(.008,.010,.006),new THREE.MeshStandardMaterial({color:0x3a0d08,roughness:.5}));s2.position.set(0,.032,.0235);
+ const M=gearMat({color:0xd8d2c4,metalness:.8,normalScale:new THREE.Vector2(.35,.35)}),b=new THREE.Mesh(h,M);b.castShadow=!vm;b.receiveShadow=true;const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.030,.008),M);s.position.set(.0,.028,.0185);const s2=new THREE.Mesh(new THREE.BoxGeometry(.008,.010,.006),spillOn(patchLit(new THREE.MeshStandardMaterial({color:0x3a0d08,roughness:.5}),{rim:.1,wet:.4})));s2.position.set(0,.032,.0235);
  const L=new THREE.MeshBasicMaterial({color:0xffe2ad}),l=new THREE.Mesh(new THREE.CircleGeometry(.0292,26),L);l.rotation.x=-Math.PI/2;l.position.y=.1175;g.add(b,s,s2,l);g.userData={lens:L,m:[M,L,s2.material]};return g} // beam along +y
 const _hm=new THREE.Matrix4,HAND_BLADE=new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,1),new THREE.Vector3(0,-1,0)).setPosition(.052,.046,-.004),HAND_TORCH=new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0)).setPosition(.050,.048,-.002);
 function holdIn(rig,j,loc,obj){obj.matrix.compose(rig.wp[j],rig.wq[j],_one).multiply(loc)}
@@ -245,7 +260,7 @@ class CoatTails{constructor(p){this.p=p;const T=this.T=p.R.parts.tail,C=this.C=T
   this.g.attributes.position.needsUpdate=this.g.attributes.normal.needsUpdate=true}}
 function dressKiller(p){const g=p.g,bl=makeBlade(),to=makeTorch();for(const o of[bl,to]){o.matrixAutoUpdate=false;g.add(o)}p.tails=new CoatTails(p);p.lens=new THREE.Vector3;
  // two wet points far back in the eye holes
- const em=new THREE.MeshStandardMaterial({color:0x050404,roughness:.08,metalness:0});if(typeof patchLit==='function')patchLit(em,{rim:0});const eg=new THREE.SphereGeometry(.0085,12,8),ey=new THREE.Group;ey.matrixAutoUpdate=false;for(const e of p.R.parts.eyes){const m=new THREE.Mesh(eg,em);m.position.set(e[0],e[1],e[2]);ey.add(m)}g.add(ey);p.eyes=ey;
+ const em=new THREE.MeshStandardMaterial({color:0x050404,roughness:.08,metalness:0});if(typeof patchLit==='function')patchLit(em,{rim:0});spillOn(em);const eg=new THREE.SphereGeometry(.0085,12,8),ey=new THREE.Group;ey.matrixAutoUpdate=false;for(const e of p.R.parts.eyes){const m=new THREE.Mesh(eg,em);m.position.set(e[0],e[1],e[2]);ey.add(m)}g.add(ey);p.eyes=ey;
  p.after=(dt,t,s)=>{holdIn(p.rig,13,HAND_BLADE,bl);holdIn(p.rig,9,HAND_TORCH,to);p.lens.set(0,.13,0).applyMatrix4(to.matrix);ey.matrix.fromArray(p.rig.sk.boneMatrices,5*16);setLens(to,s.lvl===undefined?1:s.lvl);p.tails.update(dt)};p.gone=()=>{p.tails.g.dispose();em.dispose();for(const o of[bl,to])for(const m of o.userData.m)m.dispose()}}
 
 // ---- what the killer sees of himself
@@ -254,20 +269,15 @@ class ViewArms{constructor(camera){const R=People.r.k,g=this.g=new THREE.Group;c
   this.fill={value:1.7};this.mat=this.spill(skinMat(R,{two:1,rim:.05}));this.rig=new Rig(R,this.mat,KB.arms);this.rig.m.castShadow=false;this.rig.m.frustumCulled=false;this.mat.userData.hurt.value=0;const bl=this.bl=makeBlade(1),to=this.to=makeTorch(1);for(const o of[bl,to]){o.matrixAutoUpdate=false;o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false}});for(const m of o.userData.m)if(m.isMeshStandardMaterial)this.spill(m);g.add(o)}
   g.add(this.rig.m);this.eye=R.parts.eyes[0][1]+.02;this.P=new Pose;this.lens=new THREE.Vector3;this.dir=new THREE.Vector3(0,0,-1);this.cam=camera;this.yaw=null}
  // light thrown back from the torch beam: without it his own hands would be black
- spill(m){const u=this.fill,p=m.onBeforeCompile,k=m.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{p&&p.call(m,s,r);s.uniforms.uSpill=u;s.fragmentShader='uniform float uSpill;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`{vec3 vd=normalize(vViewPosition),l1=normalize(vec3(.15,.80,-.05)),l2=normalize(vec3(-.75,.25,.30));float a=max(0.,dot(normal,l1)*.7+.3),b=max(0.,dot(normal,l2));vec3 h1=normalize(l1+vd),h2=normalize(l2+vd);float gl=exp2(9.*(1.-roughnessFactor));float sp=(pow(max(0.,dot(normal,h1)),gl)*.9+pow(max(0.,dot(normal,h2)),gl)*.35)*(gl+6.)*.05*mix(.05,.6,metalnessFactor);vec3 al=diffuseColor.rgb;
-#ifdef PPL
-float dn=pbn(vBP*260.);sp*=.6+.9*dn*dn;
-#endif
-outgoingLight+=uSpill*vec3(1.,.86,.66)*(al*(a*a*.9+b*.35)+mix(vec3(1.),al,metalnessFactor)*sp);}
-#include <opaque_fragment>`)};m.customProgramCacheKey=()=>(k?k.call(m):'')+'vm';return m}
+ spill(m){if(!m.userData.spill)spillOn(m);m.userData.spill.u=this.fill;return m}
  update(dt,t,o={}){dt=Math.min(dt,.1);const P=this.P,R=this.R,b=this.rig.b,g=this.g;this.sw+=dt;if(o.swing&&!this.was)this.sw=0;this.was=!!o.swing;this.v=damp(this.v,o.sp||0,8,dt);const mv=clamp(this.v/4,0,1)*(.35+.65*(o.mot??1));this.ph=o.bob??0;this.cw=damp(this.cw,o.carry?1:0,7,dt);this.sn=damp(this.sn,o.stun>0?1:0,o.stun>0?14:5,dt);this.on=o.on===undefined?1:+o.on;const cw=this.cw,sn=this.sn;
   // hands trail a little behind quick turns
   const q=this.cam.getWorldQuaternion(_q2),e=_eu.setFromQuaternion(q,'YXZ');if(this.yaw===null){this.yaw=e.y;this.pi=e.x}const dy=clamp(wrap(e.y-this.yaw),-.3,.3),dp=clamp(e.x-this.pi,-.3,.3);this.yaw=e.y;this.pi=e.x;this.lagX=clamp(damp(this.lagX+dy*.13,0,9,dt),-.05,.05);this.lagY=clamp(damp(this.lagY+dp*.11,0,9,dt),-.04,.04);
   const bx=Math.sin(this.ph)*.016*mv+Math.sin(t*.9)*.003,by=-Math.abs(Math.cos(this.ph))*.020*mv+Math.sin(t*1.6)*.0035,sh=sn*Math.sin(t*23)*.008;for(let i=0;i<JN;i++)P.set(i,R.bq[i]);P.p[0]=0;P.p[1]=R.hip;P.p[2]=0;P.turn(J_TOP,qeu(-.12,0,0));b.fk(P);
   const E=this.eye,Z0=.05,T=(a,x,y,z,px,py,pz,Q)=>b.limb(P,a,x,y+E,z,px,py,pz,1,Q),mx=(a,c,k)=>a.map((v,i)=>lerp(v,c[i],k));
-  this.fill.value=.08+2.4*this.on;let L=mx([-.205,-.165,-.44],[-.20,-.09,-.38],cw);L=mx(L,[-.12,-.03,-.27],sn);const beam=new THREE.Vector3(.045+this.lagX*.8,.05-this.lagY+.02*cw,-1).normalize(),tq=gripQ(_vb.copy(beam).negate(),_vc.set(.35,-.93,.08)).clone();if(sn>.02)tq.slerp(gripQ(_vb.set(.35,-.75,.5),_vc.set(.7,.5,.1)),sn);
+  this.fill.value=.08+2.4*this.on;let L=mx([-.205,-.165,-.44],[-.20,-.09,-.38],cw);L=mx(L,[-.12,-.03,-.27],sn);const beam=new THREE.Vector3(.045+this.lagX*.8,.05-this.lagY+.02*cw,-1).normalize(),tq=gripQ(_vb.copy(beam).negate(),_vc.set(.35,.93,0)).clone();if(sn>.02)tq.slerp(gripQ(_vb.set(.35,-.75,.5),_vc.set(.7,.5,.1)),sn);
   T(7,L[0]+bx*.8+this.lagX+sh,L[1]+by+this.lagY,L[2]+Z0,-.75,-.75,.15,tq);
-  const u=this.sw;let H=[.33,-.24,-.43],B=[.04,.62,-.78],F=[-.60,-.62,-.35];if(cw>0){H=mx(H,[.27,-.33,-.36],cw);B=mx(B,[-.25,.45,-.85],cw)}
+  const u=this.sw;let H=[.33,-.24,-.43],B=[.04,.62,-.78],F=[-.93,.3,0];if(cw>0){H=mx(H,[.27,-.33,-.36],cw);B=mx(B,[-.25,.45,-.85],cw)}
   if(u<.95){const wu=easeIO(u/.13),st=easeIO((u-.13)/.12),fo=easeIO((u-.25)/.16),re=easeIO((u-.48)/.46);const m=(a,w,s,f)=>mx(mx(mx(mx(a,w,wu),s,st),f,fo),a,re);H=m(H,[.33,.10,-.27],[-.02,-.13,-.50],[-.26,-.36,-.36]);B=m(B,[.30,.88,.30],[-.62,.12,-.78],[-.85,-.42,-.25]);F=m(F,[-.35,.35,-.86],[-.75,-.55,.35],[-.35,-.75,.5]);const k=wu*(1-re);g.rotation.set(-.05*st*(1-re)+.03*wu*(1-st),.07*(st*2-1)*k,.05*k*(1-2*st))}else g.rotation.set(0,0,0);
   if(sn>.01){H=mx(H,[.12,-.02,-.29],sn);B=mx(B,[.35,.85,.1],sn);F=mx(F,[-.8,.3,-.4],sn)}
   T(11,H[0]+bx+this.lagX*1.3-sh,H[1]+by*1.15+this.lagY*1.2,H[2]+Z0,.8,-.75,.2,gripQ(_vb.set(...B),_vc.set(...F)));P.f[0]=.85;P.f[1]=.85;this.rig.P=P;this.rig.write();g.position.set(0,-E+.0,-Z0*0);

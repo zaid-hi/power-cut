@@ -4,6 +4,7 @@ let FXQ=1;   // 0 low, 1 medium, 2 high (set by Pipeline.size)
 const LU={uLM:{value:null},uLX:{value:null},uNoise:{value:null},uRefl:{value:null},uReflM:{value:new THREE.Matrix4()},uReflP:{value:new THREE.Vector2(-99,0)},   // plane height, strength
  uTube:{value:0},uLamp:{value:1},uMoon:{value:1},uAmb:{value:new THREE.Color(.030,.040,.050)},uRim:{value:.4},uDark:{value:0},uTime:{value:0},uPipe:{value:0},
  uNear:{value:new THREE.Vector4(0,-9,0,0)},uSpark:{value:new THREE.Vector4(0,-9,0,0)},uBn:{value:new THREE.Vector4(0,-9,0,0)},uSN:{value:new THREE.Vector2(.1,.03)},
+ uNL:{value:3},uNB:{value:6},uNT:{value:14},   // loop lengths, see FX_SHADOW
  uTank:{value:new THREE.Vector4(13.3,9.9,16.7,12.1)},uTankT:{value:0},
  uLp:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4(0,-99,0,1))},uLc:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector3)},uLr:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4(-99,-99,99,99))}};
 
@@ -18,7 +19,7 @@ function fxNoise(N=512){const d=new Uint8Array(N*N*4),r=rng(77),lat=(n,s)=>{cons
 
 // ---- the shared shader pieces
 const FX_HEAD=`
-varying vec3 vWP,vWN;uniform sampler2D uLM,uLX,uNoise,uRefl;uniform mat4 uReflM;uniform vec2 uReflP,uSN;uniform float uTube,uLamp,uMoon,uRim,uDark,uTime,uPipe,uTankT;uniform vec3 uAmb;uniform vec4 uSpark,uNear,uBn,uTank,uFx,uSss;uniform float uThin;
+varying vec3 vWP,vWN;uniform sampler2D uLM,uLX,uNoise,uRefl;uniform mat4 uReflM;uniform vec2 uReflP,uSN;uniform float uTube,uLamp,uMoon,uRim,uDark,uTime,uPipe,uTankT;uniform vec3 uAmb;uniform vec4 uSpark,uNear,uBn,uTank,uFx,uSss;uniform float uThin,uMask;
 uniform vec4 uLp[6],uLr[6];uniform vec3 uLc[6];
 float fxCau=1.,fxDif=1.,fxSpc=1.;
 vec4 fxLM(vec2 p,float up1){vec2 q=vec2(p.x/WW,clamp(p.y,.15,DD-.15)/(DD*2.));return textureLod(uLM,vec2(q.x,q.y+(up1>.5?.5:0.)),0.);}
@@ -29,21 +30,26 @@ float fxCaustic(vec2 p,float t){p+=.07*vec2(sin(p.y*3.+t*.9),cos(p.x*3.3-t*.8));
 // rings from rain drops: returns slope
 vec2 fxRings(vec2 p,float t){vec2 s=vec2(0.);for(int k=0;k<2;k++){float f=k==0?3.6:5.3;vec2 g=p*f+float(k)*7.7,c=floor(g);float h=fract(sin(dot(c,vec2(12.98,78.23))+float(k)*3.1)*43758.5),tt=t*(1.1+h*.5)+h*9.,ph=fract(tt),h2=fract(h*91.7+floor(tt)*.37);
  vec2 d=fract(g)-vec2(.3+.4*h2,.3+.4*fract(h2*57.3));float r=length(d),w=(r-ph*.42)*34.;s+=d/(r+.001)*sin(w)*exp(-w*w*.09)*(1.-ph)*(1.-ph);}return s;}
-`,FX_SHADOW=`
+`,
+// Compile time matters here: every surface shader is built on first load, one after another in Firefox. The graphics compiler unrolls
+// loops whose length it knows and copies the code out again and again, so lengths come in as uniforms (uNL lights, uNB and uNT samples)
+// and both torches and the moon go through one copy of the shadow code (FX_LIGHTS).
+FX_SHADOW=`
 #ifdef USE_SHADOWMAP
+uniform int uNL,uNB,uNT;const mat2 fxGA=mat2(-.7373667,.6754927,-.6754927,-.7373667);
 #define getShadow fxOldShadow
 #include <shadowmap_pars_fragment>
 #undef getShadow
-float fxD(sampler2D m,vec2 u){return unpackRGBAToDepth(textureLod(m,u,0.));}
-float getShadow(sampler2D m,vec2 sz,float inten,float bias,float radius,vec4 c){bool par=c.w==1.;c.xyz/=c.w;c.z+=bias;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;vec2 px=1./sz;
+float fxD(int m,vec2 u){vec4 t;if(m==0)t=textureLod(spotShadowMap[0],u,0.);else if(m==1)t=textureLod(spotShadowMap[1],u,0.);else t=textureLod(directionalShadowMap[0],u,0.);return unpackRGBAToDepth(t);}
+float fxShadow(int m,vec2 sz,float inten,float bias,float radius,vec4 c){bool par=c.w==1.;c.xyz/=c.w;c.z+=bias;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;vec2 px=1./sz;
 #if FXQ==0
  vec2 f=fract(c.xy*sz-.5),u=(floor(c.xy*sz-.5)+.5)*px;vec4 s=step(vec4(c.z),vec4(fxD(m,u),fxD(m,u+vec2(px.x,0.)),fxD(m,u+vec2(0.,px.y)),fxD(m,u+px)));return mix(1.,mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y),inten);
 #else
  if(uPipe<.5){vec2 f=fract(c.xy*sz-.5),u=(floor(c.xy*sz-.5)+.5)*px;vec4 s=step(vec4(c.z),vec4(fxD(m,u),fxD(m,u+vec2(px.x,0.)),fxD(m,u+vec2(0.,px.y)),fxD(m,u+px)));return mix(1.,mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y),inten);}
  vec3 h3=fract(vec3(floor(gl_FragCoord.xy).xyx)*.1031);h3+=dot(h3,h3.yzx+33.33);float a=6.2832*fract((h3.x+h3.y)*h3.z);mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));
- float bz=0.,bn=0.,sr=par?11.:7.;for(int i=0;i<6;i++){float r=sqrt((float(i)+.5)/6.),t=float(i)*2.39996;float d=fxD(m,c.xy+R*vec2(cos(t),sin(t))*r*sr*px);if(d<c.z){bz+=d;bn+=1.;}}
+ float bz=0.,bn=0.,sr=par?11.:7.;vec2 v=R[0];for(int i=0;i<uNB;i++){float d=fxD(m,c.xy+v*sqrt((float(i)+.5)/6.)*sr*px);v=fxGA*v;if(d<c.z){bz+=d;bn+=1.;}}
  if(bn<.5)return 1.;if(bn>5.5&&FXTAP<20)return 1.-inten;bz/=bn;float pen=par?(c.z-bz)*170.*radius:((1.-bz)/(max(1.-c.z,1e-5))-1.)*16.*radius;pen=clamp(pen,1.1,sr);
- float s=0.;for(int i=0;i<FXTAP;i++){float r=sqrt((float(i)+.5)/float(FXTAP)),t=float(i)*2.39996+.7;s+=step(c.z,fxD(m,c.xy+R*vec2(cos(t),sin(t))*r*pen*px));}
+ float s=0.;v=R*vec2(.7648422,.6442177);for(int i=0;i<uNT;i++){s+=step(c.z,fxD(m,c.xy+v*sqrt((float(i)+.5)/float(FXTAP))*pen*px));v=fxGA*v;}
  return mix(1.,s/float(FXTAP),inten);
 #endif
 }
@@ -94,7 +100,14 @@ if(uFx.x>0.){bool flat_=abs(fxN.y)>.6;vec2 nq=flat_?vWP.xz:abs(fxN.x)>abs(fxN.z)
 #endif
  normal=normalize(mix(normal,gn,fxPud));}
  normal=normalize(mix(normal,normalize(vNormal)*(gl_FrontFacing?1.:-1.),fxWet*.68*(1.-fxPud)));
-}else if(uFx.y>0.){fxWet=clamp(uFx.y*fxE.r,0.,1.);diffuseColor.rgb*=mix(1.,.62,fxWet*(1.-metalnessFactor));roughnessFactor=mix(roughnessFactor,max(.16,roughnessFactor*.45),fxWet);}
+}else if(uFx.y>0.){fxWet=clamp(uFx.y*fxE.r,0.,1.);diffuseColor.rgb*=mix(1.,.62,fxWet*(1.-metalnessFactor));
+#ifdef PPL
+float wk=step(uHole,-.5);
+#else
+float wk=0.;
+#endif
+roughnessFactor=mix(roughnessFactor,max(mix(.16,.34,wk),roughnessFactor*mix(.45,.74,wk)),fxWet);
+}
 if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),0.);if(fxTank)fxCau=.25+4.*fxCaustic(vWP.xz+vWP.y*vec2(.35,.5),uTime);}
 `,FX_LIGHT=`
 {vec3 V=normalize(cameraPosition-vWP),N=inverseTransformDirection(normal,viewMatrix);float up=fxN.y;
@@ -120,7 +133,7 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
  // light bounced off the tank's water on to walls and pillars round it
  if(uFx.w>.5&&!fxOut){if(fxTank){L*=(.3+1.6*fxCau)*2.6;}
   else{vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),0.);float de=length(e);if(de<4.2&&vWP.y<3.3){vec2 cc=vec2((uTank.x+uTank.z)*.5,(uTank.y+uTank.w)*.5)-vWP.xz;float fc=max(0.,dot(normalize(vec3(cc.x,-.8-vWP.y*.6,cc.y)),fxN)*.8+.2);
-   vec2 cp=abs(fxN.y)>.6?vWP.xz*.8:vec2(abs(fxN.x)>abs(fxN.z)?vWP.z:vWP.x,vWP.y*1.35);float cv=fxCaustic(cp*1.15,uTime*1.25);L+=cv*fc*pow(1.-de/4.2,1.5)*(fxN.y>.7?.35:1.)*(vec3(.45,.66,.92)*w.z*1.2+vec3(1.,.86,.62)*uTankT*1.6);}}}
+   vec2 cp=abs(fxN.y)>.6?vWP.xz*.8:vec2(abs(fxN.x)>abs(fxN.z)?vWP.z:vWP.x,vWP.y*1.35);float cv=fxCaustic(cp*1.15,uTime*1.25);L+=cv*fc*pow(1.-de/4.2,1.5)*(1.-.85*uThin)*(fxN.y>.7?.35:1.)*(vec3(.45,.66,.92)*w.z*1.2+vec3(1.,.86,.62)*uTankT*1.6);}}}
  // broad highlight from where the baked light comes from
 #if FXQ>0
  vec3 H=normalize(dir+V);float nh=max(0.,dot(N,H)),q=nh*nh*(a2-1.)+1.;S+=Ls*min(6.,a2/(q*q))*.20*max(0.,dot(N,dir));
@@ -146,14 +159,25 @@ if(uFx.w>.5&&vWP.y<1.1&&!fxOut){vec2 e=max(max(uTank.xy-vWP.xz,vWP.xz-uTank.zw),
  if(fxTank){float dp=max(0.,.012-vWP.y);vec3 vv=normalize(cameraPosition-vWP);float pth=dp*(1.+1./max(.35,vv.y));vec3 ab=exp(-vec3(.45,.18,.22)*pth);outgoingLight=outgoingLight*ab+vec3(.012,.030,.030)*(1.-ab)*fxLum(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)*4.;}
  outgoingLight=min(outgoingLight,vec3(28.));
 `;
+// two torches and the moon: their light first, then one shared loop for shadow and shading. near: extra shadow offset for thin things
+const fxLights=(near,sun)=>{const c=THREE.ShaderChunk.lights_fragment_begin,a=c.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'),b=c.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
+ const spot=i=>`getSpotLightInfo(spotLights[${i}],geometryPosition,directLight);fxQ=vSpotLightCoord[${i}].xyz/vSpotLightCoord[${i}].w;if(all(lessThan(abs(fxQ*2.-1.),vec3(1.))))directLight.color*=texture2D(spotLightMap[${i}],fxQ.xy).rgb;fxLC[${i}]=directLight.color;fxLD[${i}]=directLight.direction;\n`,
+  sh=(L,i,co,x)=>`{q=${co}[${i}];z=${L}[${i}].shadowMapSize;p=vec3(${L}[${i}].shadowIntensity,${L}[${i}].shadowBias${x},${L}[${i}].shadowRadius);}`,nr=near?'-uSN.x*uSN.y/(q.w*q.w)':'';
+ return c.slice(0,a)+`vec3 fxLC[3],fxLD[3],fxQ;
+${spot(0)}${spot(1)}getDirectionalLightInfo(directionalLights[0],directLight);fxLC[2]=directLight.color;fxLD[2]=directLight.direction;directLight.visible=true;
+for(int k=0;k<uNL;k++){directLight.color=fxLC[k];directLight.direction=fxLD[k];float lum=dot(directLight.color,vec3(1.));if(lum<=1e-7)continue;
+ if(receiveShadow&&lum>1e-5){vec4 q;vec2 z;vec3 p;if(k==0)${sh('spotLightShadows',0,'vSpotLightCoord',nr)}else if(k==1)${sh('spotLightShadows',1,'vSpotLightCoord',nr)}else${sh('directionalLightShadows',0,'vDirectionalShadowCoord',near?'-uSN.y*.03':'')}
+  directLight.color*=fxShadow(k,z,p.x,p.y,p.z,q);}
+ ${sun?'if(k==2){fxDif=4.6;fxSpc=.32;}':''}RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
+`+c.slice(b)};
 const _lit=new Set;let _fxKeys=0;
 // Adds all of that to a standard material. opts: noise 0..1 dirt and damp, wet 0..2 how much rain and puddles show, rim 0..2,
 // sss {color,strength,thin 0..1} light through it, world:false for things that aren't in the building, mask: tint only the painted parts
 function patchLit(m,o={}){if(!m||m.userData&&m.userData.fx)return m;if(!m.isMeshStandardMaterial){if(m.isMeshLambertMaterial||m.isMeshPhongMaterial){const n=new THREE.MeshStandardMaterial({color:m.color,map:m.map,normalMap:m.normalMap||null,side:m.side,vertexColors:m.vertexColors,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,roughness:.85});return patchLit(n,o)}return m}
- const s=o.sss,sc=s?new THREE.Color(s.color===undefined?0xffffff:s.color):null,u={uFx:{value:new THREE.Vector4(o.noise===undefined?0:o.noise,o.wet===undefined?.6:o.wet,o.rim===undefined?.35:o.rim,o.world===false?0:1)},uSss:{value:s?new THREE.Vector4(sc.r,sc.g,sc.b,s.strength===undefined?1:s.strength):new THREE.Vector4},uThin:{value:s?(s.thin===undefined?(s.strength||1):s.thin):0}};
- m.userData.fx=u;m.dithering=false;if(s&&m.side===THREE.FrontSide)m.shadowSide=THREE.FrontSide;
+ const s=o.sss,sc=s?new THREE.Color(s.color===undefined?0xffffff:s.color):null,u={uFx:{value:new THREE.Vector4(o.noise===undefined?0:o.noise,o.wet===undefined?.6:o.wet,o.rim===undefined?.35:o.rim,o.world===false?0:1)},uSss:{value:s?new THREE.Vector4(sc.r,sc.g,sc.b,s.strength===undefined?1:s.strength):new THREE.Vector4},uThin:{value:s?(s.thin===undefined?(s.strength||1):s.thin):0},uMask:{value:o.mask?1:0}};
+ m.userData.fx=u;m.dithering=false;if(s&&m.side===THREE.FrontSide&&m.shadowSide===null)m.shadowSide=THREE.FrontSide;
  if(!m.defaultAttributeValues)m.defaultAttributeValues={color:[1,1,1],uv:[0,0]};
- const tag=(s?'s':'')+(o.mask?'m':'');m.customProgramCacheKey=()=>'fx'+FXQ+tag;
+ const tag=s?'s':'';m.customProgramCacheKey=()=>'fx'+FXQ+tag;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,LU,u);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <project_vertex>',`#include <project_vertex>
 {vec4 q=vec4(transformed,1.);
@@ -166,18 +190,16 @@ q=instanceMatrix*q;
 vWP=(modelMatrix*q).xyz;vWN=inverseTransformDirection(transformedNormal,viewMatrix);}`);
   let f=sh.fragmentShader;const D_=`#define FXQ ${FXQ}\n#define FXTAP ${FXQ>1?20:14}\n#define FXLAMP ${FXQ?6:3}\n#define WW ${W}.\n#define DD ${D}.\n#define FHH ${FH}\n${s?'#define FX_SSS\n':''}`;
   f=D_+f;f=f.replace('#include <common>','#include <common>'+FX_HEAD).replace('#include <shadowmap_pars_fragment>',FX_SHADOW).replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>'+FX_RE);
-  if(o.mask)f=f.replace('#include <color_fragment>',`
-#if defined(USE_MAP)&&(defined(USE_COLOR)||defined(USE_COLOR_ALPHA)||defined(USE_INSTANCING_COLOR))
-diffuseColor.rgb*=mix(vec3(1.),vColor.rgb,sampledDiffuseColor.a);diffuseColor.a=opacity;
+  // uMask 1: the vertex colour only paints where the picture's alpha says so. A number, not another shader
+  f=f.replace('#include <color_fragment>',`
+#if defined(USE_MAP)&&(defined(USE_COLOR)||defined(USE_INSTANCING_COLOR))&&!defined(USE_COLOR_ALPHA)
+if(uMask>.5){float pa=max(sampledDiffuseColor.a,.94*smoothstep(.44,.58,texture2D(uNoise,vMapUv*.17+.4).g));diffuseColor.rgb*=mix(vec3(.50,.47,.42),vColor.rgb,pa);diffuseColor.a=opacity;}else diffuseColor.rgb*=vColor.rgb;
 #else
 #include <color_fragment>
 #endif
 `);
   f=f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+FX_SURF);
-  let lb=THREE.ShaderChunk.lights_fragment_begin.replaceAll('directLight.visible && receiveShadow','directLight.visible && receiveShadow && dot(directLight.color,vec3(1.))>1e-5');
-  lb=lb.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );fxDif=4.6;fxSpc=.32;');
-  if(s)lb=lb.replace('spotLightShadow.shadowBias,','spotLightShadow.shadowBias-uSN.x*uSN.y/(vSpotLightCoord[ i ].w*vSpotLightCoord[ i ].w),').replace('directionalLightShadow.shadowBias,','directionalLightShadow.shadowBias-uSN.y*.03,');
-  f=f.replace('#include <lights_fragment_begin>',lb).replace('#include <lights_fragment_end>','#include <lights_fragment_end>'+FX_LIGHT).replace('#include <opaque_fragment>',FX_END+'#include <opaque_fragment>');
+  f=f.replace('#include <lights_fragment_begin>',fxLights(s,true)).replace('#include <lights_fragment_end>','#include <lights_fragment_end>'+FX_LIGHT).replace('#include <opaque_fragment>',FX_END+'#include <opaque_fragment>');
   // opaque things tell the picture stage how much of their light is soft light, so contact shading only darkens that part
   f=f.replace('#include <dithering_fragment>',`#include <dithering_fragment>
 #ifdef OPAQUE
@@ -219,8 +241,8 @@ const SURF={
  floorMosaic:{t:'mosaic',m:1.7,r:.85,noise:.9,wet:1},floorCheck:{t:'check',m:1.8,r:.85,noise:.9,wet:1},floorRed:{t:'red',m:2,r:.85,noise:.9,wet:1},concrete:{t:'conc',m:2.4,r:1,noise:.9,wet:1},concreteWet:{t:'conc',m:2.4,r:.9,noise:1,wet:1.45},terrace:{t:'terr',m:3,r:1,noise:1,wet:1.15},brick:{t:'brick',m:1.8,r:1,noise:.8,wet:1},stone:{t:'stone',m:1.6,r:.95,noise:.8,wet:1.1},
  woodOld:{t:'plank',m:1.5,r:1,noise:.6,wet:.8},woodDark:{t:'wood',m:1.3,r:.85,noise:.5,wet:.7},rustMetal:{t:'rust',m:1.1,r:.95,noise:.4,wet:.8,rim:.4},paintedMetal:{t:'pmetal',m:1.2,r:.95,noise:.5,wet:.8,mask:1,rim:.4},
  steel:{c:0x9aa0a4,r:.38,me:.95,noise:.6,wet:.7,rim:.4},chrome:{c:0xd8dcde,r:.16,me:1,noise:.3,wet:.5,rim:.4},cloth:{t:'cloth',m:.55,r:1,noise:.35,wet:.8,rim:.5},clothThin:{t:'cloth',m:.55,r:1,noise:.35,wet:.15,rim:.6,double:1,sss:{color:0xfff0dc,strength:1.5,thin:1}},
- leather:{t:'leather',m:.8,r:.8,noise:.3,wet:.7,rim:.5},plastic:{c:0xffffff,r:.48,noise:.55,wet:.7,rim:.4},rubber:{c:0x1b1c1d,r:.72,noise:.4,wet:.8,rim:.5},glassDirty:{c:0x9fb4b4,r:.16,noise:.5,wet:.6,rim:.5,glass:1},paper:{c:0xe8dfc8,r:.93,noise:.7,wet:.3,sss:{color:0xffe6bc,strength:.8,thin:1}},
- skin:{c:0x9a6246,r:.48,noise:0,wet:.8,rim:1,sss:{color:0xffb494,strength:.6,thin:.2}},enamel:{c:0xf0ede2,r:.2,noise:.6,wet:.6,rim:.3},leaf:{c:0x3f6a34,r:.45,noise:.2,wet:1,rim:.5,double:1,sss:{color:0xb6ff4a,strength:1.4,thin:1}}};
+ leather:{t:'leather',m:.8,r:.8,noise:.3,wet:.7,rim:.5},plastic:{c:0xffffff,r:.48,noise:.55,wet:.7,rim:.4},rubber:{c:0x1b1c1d,r:.72,noise:.4,wet:.8,rim:.5},cable:{c:0x16161a,r:.95,noise:0,wet:0,rim:.02},asphalt:{t:'conc',m:2.4,r:1,noise:.9,wet:.2},glassDirty:{c:0x9fb4b4,r:.16,noise:.5,wet:.6,rim:.5,glass:1},paper:{c:0xe8dfc8,r:.93,noise:.7,wet:.3,sss:{color:0xffe6bc,strength:.8,thin:1}},
+ skin:{c:0x9a6246,r:.48,noise:0,wet:.8,rim:1,sss:{color:0xffb494,strength:.6,thin:.2}},enamel:{c:0xf0ede2,r:.2,noise:.6,wet:.6,rim:.3},leaf:{c:0x74776a,r:.72,noise:.2,wet:.25,rim:.05,double:1,sss:{color:0xa9b86a,strength:.7,thin:1}}};
 const FXTX={};   // name -> {c,n,a}
 const Mats={_c:{},small:0,ready:false,
  async load(cb){LU.uNoise.value=LU.uNoise.value||fxNoise();if(!LU.uRefl.value){LU.uRefl.value=new THREE.DataTexture(new Uint8Array(4),1,1);LU.uRefl.value.needsUpdate=true}
@@ -230,8 +252,8 @@ const Mats={_c:{},small:0,ready:false,
  // opts: color, double, scale (makes the pattern bigger), rough, vc:false (ignore vertex colours), transparent, opacity, noise, wet, rim, sss, key
  get(name,o={}){const k=name+JSON.stringify(o);if(this._c[k])return this._c[k];const s=SURF[name]||(console.warn('No surface called '+name),SURF.concrete),x=s.t&&FXTX[s.t],q=1/(s.m||1)/(o.scale||1);
   const tx=t=>{if(!t)return null;const c=t.clone();c.repeat.set(q,q);c.needsUpdate=false;if(t.image)c.version=t.version;return c};
-  const m=new THREE.MeshStandardMaterial({name,color:o.color===undefined?(s.c===undefined?0xffffff:s.c):o.color,roughness:o.rough===undefined?s.r:o.rough,metalness:s.me||0,vertexColors:o.vc!==false,side:o.double||s.double?THREE.DoubleSide:THREE.FrontSide});
+  const m=new THREE.MeshStandardMaterial({name,color:o.color===undefined?(s.c===undefined?0xffffff:s.c):o.color,roughness:o.rough===undefined?s.r:o.rough,metalness:s.me||0,vertexColors:o.vc!==false,side:o.double||s.double?THREE.DoubleSide:THREE.FrontSide});m.shadowSide=THREE.DoubleSide;   // both faces cast, or moonlight leaks in along every joint
   if(x){m.map=tx(x.c);m.normalMap=tx(x.n);m.roughnessMap=tx(x.a);if(s.me)m.metalnessMap=m.roughnessMap;const b=o.bump===undefined?1:o.bump;m.normalScale.set(b,b)}
   if(s.glass){m.transparent=true;m.opacity=.38;m.depthWrite=false}if(o.transparent)m.transparent=true;if(o.opacity!==undefined)m.opacity=o.opacity;
   const g=(a,b)=>o[a]===undefined?(s[a]===undefined?b:s[a]):o[a];patchLit(m,{noise:g('noise',0),wet:g('wet',.6),rim:g('rim',.12),sss:g('sss'),mask:s.mask&&x,world:o.world});return this._c[k]=m},
- quality(q){if(q===FXQ)return;FXQ=q;for(const r of _lit){const m=r.deref();m?m.needsUpdate=true:_lit.delete(r)}}};
+ quality(q){if(q===FXQ)return;FXQ=q;LU.uNT.value=q>1?20:14;for(const r of _lit){const m=r.deref();m?m.needsUpdate=true:_lit.delete(r)}}};
