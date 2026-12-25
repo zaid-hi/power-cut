@@ -74,7 +74,7 @@ function onEv(e){if(!G||!e)return;const mine=e.by===myId,I=e.id===myId,k=role()=
  else if(T==='round')snd('thunder',{v:.7});
  else if(T==='cut'){snd('blackout',{v:.9});cutT=k?.9:0;if(k)note('Find them','Look inside everything.',2.4);else if(alive())note('Lights out',me.spot>=0?'Stay still.':'He is coming.',2.2,'bad')}
  else if(T==='miss'){if(folk[e.by])folk[e.by].grab=true;if(mine)return;if(eyeOf()===e.by)me.swing=1;snd('swing',at(who(e.by),9,.8))}
- else if(T==='caught'){const q=who(e.id);snd('hit',I?{v:1}:at(q,24));if(I)snd('sting',{v:1});scr(I?{v:.8}:at(q,40,.9));if(folk[e.by])folk[e.by].grab=true;
+ else if(T==='caught'){const q=who(e.id);snd('hit',I?{v:1}:at(q,24));if(I)snd('sting',{v:1});scr(I?{v:.8}:at(q,40,.9));if(folk[e.by])folk[e.by].grab=true;if(folk[e.id]&&SPOTS[e.i])folk[e.id].out={s:SPOTS[e.i],t:now()};
   if(I){me.tk=now();me.cx=me.x;me.cz=me.z;me.cy=me.y;me.ch0=me.spot>=0?1.45:me.ey;me.spot=-1;me.st='caught';hitFx=.55;shake(1);watchId=-1}
   else{world.fxAt('blood',q.x,q.y+1.2,q.z,14);if(mine){{const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);note('Found '+nm(e.id),l?l+' still hiding':'',1.9)}me.landed=true;me.stop=.085;me.punch=1;shake(.35)}else if(eyeOf()===e.by)me.swing=1;const l=Object.values(G.pl).filter(UP).length-(UP(G.pl[e.id])?1:0);log('<b>'+esc(nm(e.id))+'</b> was found. '+(l?l+' still hiding.':''))}}
  else if(T==='enter'||T==='leave'||T==='check'){const s=SPOTS[e.i];if(!s)return;const c=T==='check';snd(s.k==='under'?'underbed':'cupboard',at({x:s.fx,y:s.y,z:s.fz},c?14:7,c?1:.6));if(c){world.check(e.i);if(folk[e.by])folk[e.by].grab=true;if(mine&&!e.hit)log('Empty.')}else{world.open(e.i,.9);world.shake('spot',e.i,.5)}}
@@ -278,10 +278,12 @@ function render(dt,t){const on=mode==='play'&&G;
 const keyOf=p=>p.o+(p.role==='seek'?'k':'');
 function people(dt,t){const seen=eyeOf();
  for(const i of Object.keys(G.pl).map(Number)){const p=G.pl[i],own=i===myId&&!watching(),f=folk[i]||(folk[i]={key:keyOf(p),p:new Person(scene,p.o,p.role==='seek')}),s=own?{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch,sp:me.sp,fl:flags(),lvl:0}:P[i];
-  if(!s){f.p.g.visible=false;continue}if(p.role!=='watch')trail(i,s,dt,own);
+  if(!s){f.p.g.visible=false;continue}
+  // dragged out of a hiding place: seen inside it for a moment, then down on the floor in front
+  let st=p.st==='caught'?'dead':'ok';const o=f.out;if(o&&p.st==='caught'){const a=now()-o.t,k=smooth(.55,1.15,a),q=o.s;if(a<60){s.x=lerp(q.px,q.fx,k*.8);s.z=lerp(q.pz,q.fz,k*.8);s.yaw=Math.atan2(-q.f[0],-q.f[1]);s.y=q.y;if(a<.55){st='ok';s.fl=q.k==='under'?2:0;s.sp=0}}}else f.out=null;if(p.role!=='watch')trail(i,s,dt,own);
   // you never see your own body, nor that of whoever you are looking through
   const vis=p.role!=='watch'&&p.spot<0&&i!==seen;
-  f.p.update(dt,t,{...s,st:p.st==='caught'?'dead':'ok',ac:'',grab:!!f.grab,carry:false,carrier:null,hook:null,hid:p.spot>=0,stun:0},vis);f.grab=false;f.vis=vis}}
+  f.p.update(dt,t,{...s,st,ac:'',grab:!!f.grab,carry:false,carrier:null,hook:null,hid:p.spot>=0,stun:0},vis);f.grab=false;f.vis=vis}}
 const td=new V,tr=new V;let expo=1;
 function light(dt,t,on){const sk=on&&eyeRole()==='seek',wk=sk,B=1,dk=1-tube;adapt=tube>.4?Math.max(0,adapt-dt*2.4):Math.min(1,adapt+dt*.4);const ea=sk?0:.62+.28*adapt;
  lu('uDark',wk?1-tube:0);lu('uTube',tube*1.05);lu('uLamp',sk?tube*.4:.8);lu('uMoon',(tube*.25+dk*ea*(on?.98:1.1))*B);const am=(dk*ea*(on?.11:.07)+tube*.03)*B;if(LU.uAmb)LU.uAmb.value.setRGB(am*1.08,am,am*.86);if(LU.uRim)LU.uRim.value=(dk*ea*.45+tube*.08)*B;
@@ -386,7 +388,7 @@ async function boot(){const W4={};let shown=0;const say=(m)=>{$('#lm').textConte
  const F=Promise.race([Promise.all(['800 40px "Big Shoulders Stencil"','600 20px "Sofia Sans Extra Condensed"','400 17px "Sofia Sans Semi Condensed"'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>jf(1));
  const get=n=>{try{return(0,eval)('typeof '+n+'!=="undefined"?'+n+':null')}catch(e){return null}};
  const sp=run('audio',A,3).catch(e=>console.warn('Sound did not load',e));
- await run('mats',get('Mats'),14);say('Loading the building');await run('props',get('Props'),14);say('Loading the people');await run('people',get('People'),14);say('Loading sounds');await Promise.race([sp,new Promise(r=>setTimeout(r,15000))]);await F;
+ await run('mats',get('Mats'),14);say('Loading the school');await run('props',get('Props'),14);say('Loading the people');await run('people',get('People'),14);say('Loading sounds');await Promise.race([sp,new Promise(r=>setTimeout(r,15000))]);await F;
  say('Opening Kaveri High School');await new Promise(r=>setTimeout(r,30));
  pipe=new Pipeline(R);world=new World(scene);if(world.moon){const c=world.moon.color,y=c.r*.3+c.g*.6+c.b*.1;c.lerp(new THREE.Color(y,y,y),.45)}jw(.15);await new Promise(r=>setTimeout(r,10));arms=new ViewArms(cam);size();world.set(null);
  addEventListener('resize',size);$('#nm').value=$('#nm2').value=store.get('nm','');sw();show('menu');view('home');ready=true;

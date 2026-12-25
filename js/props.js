@@ -57,7 +57,7 @@ class Geo{
 }
 const _wm={};
 // every surface comes from the shared material library; '@' names belong to the prop atlas and the drawn signs
-const WMAT=n=>n==='@deco2'?signMat():n==='@op'?Props.mat:n==='@cut'?Props.cut:n==='@deco'?decoMat():_wm[n]||(_wm[n]=(()=>{const m=Mats.get(n);if(!m.vertexColors){m.vertexColors=true;m.needsUpdate=true}return m})());
+const WMAT=n=>n==='@deco2'?signMat():n==='@bark'?barkMat():n==='@spray'?sprayMat():n==='@op'?Props.mat:n==='@cut'?Props.cut:n==='@deco'?decoMat():_wm[n]||(_wm[n]=(()=>{const m=Mats.get(n);if(!m.vertexColors){m.vertexColors=true;m.needsUpdate=true}return m})());
 
 // ---------- signs, posters, stains: drawn here, one shared picture ----------
 const DECO={cal:0,poster:1,notice:2,flat1:3,flat2:4,danger:5,kolam:6,tailor:7,board:8,photo:9,hand:10,oil:11,blood:12,crack:13,mould:14,tally:15};let _dm;

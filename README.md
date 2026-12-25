@@ -1,6 +1,6 @@
 # Power Cut
 
-Online horror game for the browser. One killer hunts up to five survivors through an abandoned Indian apartment block, at night, in the rain, with the current gone. Repair the generators, power the gates, get out. 2 to 6 players, or alone against the computer.
+First-person hide and seek in an Indian school, at night, in the rain, with the current gone. One player is the seeker and has only a torch. Everyone else gets 20 seconds to hide. If one hider is still hidden when the lights come back after three minutes, the hiders win. 2 to 6 players, or alone against the computer.
 
 Play: https://zaid-hi.github.io/power-cut/ (Chrome or Edge, laptop with mouse and keyboard, headphones)
 

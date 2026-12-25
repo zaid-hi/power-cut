@@ -1,5 +1,5 @@
 // The host owns the countdown, hiding places, tags and result.
-const RULE={hide:20,dark:150,reach:2.5,arc:.72};
+const RULE={hide:20,dark:180,reach:2.5,arc:.72};
 const SPEED={walk:2.3,run:4,crouch:1.15,kill:4.6};
 const NAMES=['Imran','Kavya','Arjun','Salma','Mani','Leela'];
 const SPAWNS=[[17,8.2,3.4],[12.4,8.3,2.4],[23,17.8,0],[13.4,17.8,.6],[18,20.6,0],[27,9,2.2],[9.2,15.6,5.2],[17.2,11.2,3]];
@@ -87,10 +87,10 @@ class Host{
   if(n!=='step')this.out.ev(e)
  }
  catch(id,how){
-  const g=this.G,m=g.pl[id];if(!UP(m))return;
+  const g=this.G,m=g.pl[id];if(!UP(m))return;const at=m.spot;
   if(m.spot>=0){const s=SPOTS[m.spot],p=this.pos[id];[p.x,p.z]=nodeAt(nearFree(s.fx,s.fz,s.y?1:0));p.y=s.y}
   m.spot=-1;m.st='caught';m.foundAt=Math.round(RULE.dark-g.t);
-  this.out.ev({t:'caught',id,by:g.first,how});this.push();
+  this.out.ev({t:'caught',id,by:g.first,how,i:at});this.push();
   if(!Object.values(g.pl).some(UP))this.finish('seek')
  }
  act(id,a){

@@ -1,8 +1,8 @@
 // A search follows the house layout. Only sight and sound can interrupt it.
 const BOT_LEVELS=[
- {pace:1.55,run:3.7,range:5,cone:.36,react:.7,ear:.5,inspect:1.8,sweep:7.5},
- {pace:1.8,run:4.25,range:7,cone:.44,react:.4,ear:.75,inspect:1.5,sweep:6},
- {pace:2.4,run:4.6,range:9,cone:.52,react:.2,ear:1,inspect:1.3,sweep:4.6}
+ {pace:1.9,run:3.7,range:5,cone:.36,react:.7,ear:.5,inspect:1.7,sweep:5.5},
+ {pace:2.3,run:4.25,range:7,cone:.44,react:.4,ear:.75,inspect:1.4,sweep:4.2},
+ {pace:2.9,run:4.6,range:9,cone:.52,react:.2,ear:1,inspect:1.15,sweep:2.6}
 ];
 const botDist=(p,q)=>hyp(p.x-q.x,p.z-q.z,2*(p.y-q.y));
 const botYaw=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
