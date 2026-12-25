@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Power Cut</title>
-<meta name="description" content="One killer, up to five survivors, one dead apartment block. Repair the generators, open the gates, get out.">
+<meta name="description" content="First-person hide and seek in a dead apartment block. One seeker with a torch. Everyone else hides until the lights come back.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil:wght@600..900&family=Sofia+Sans+Extra+Condensed:wght@400..800&family=Sofia+Sans+Semi+Condensed:wght@400..700&display=swap"><link rel="stylesheet" href="style.css"></head>
 <body class="loading"><canvas id="c"></canvas>
 <canvas id="blood" aria-hidden="true"></canvas><div id="pulse" aria-hidden="true"></div><div id="flash" aria-hidden="true"></div><div id="hidev" aria-hidden="true"></div><div id="cutto" aria-hidden="true"></div><p id="quiet" role="status">Waiting for the host</p><p id="grab">Click to hold the mouse</p>
@@ -8,13 +8,13 @@
  <canvas id="fx" aria-hidden="true"></canvas>
  <div id="goal"><span id="side"></span><p id="gm"></p><p id="gd"><svg viewBox="0 0 20 20" id="garr"><path d="M10 2 16 17 10 13.500 4 17Z"/></svg><span></span></p></div>
  <div id="tip" role="status"><kbd></kbd><p></p></div>
- <div id="eg"><span>The lines go live in</span><time></time></div>
+ <div id="eg"><span></span><time></time></div>
+ <div id="count"><time></time><p>Eyes shut. Listen to where they go.</p></div>
  <div id="note" role="status"><h2></h2><p></p></div>
  <div id="log" role="log"></div>
  <i id="dot"></i>
- <div id="use"><div id="u1"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle id="ring" cx="32" cy="32" r="28"/></svg><b></b><div><p></p><small></small></div></div><div id="u2"><b></b><p></p></div></div>
- <div id="wig"><p><b>A</b><b>D</b><span></span></p><div><i></i></div></div>
- <div id="squad"><div id="gens"><svg viewBox="0 0 32 32"><path d="M3 11h20v13H3zM23 14h4v7h-4M7 11V7h8v4M6 24v3M20 24v3M14.500 13.500 10.500 18h4l-2 4"/></svg><b></b><span></span></div><ul id="who"></ul></div>
+ <div id="use"><div id="u1"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/></svg><b></b><div><p></p></div></div></div>
+ <div id="squad"><ul id="who"></ul></div>
  <dl id="keys"></dl>
 </section>
 <main id="menu"><h1 aria-label="Power Cut"><span aria-hidden="true">Power Cut</span><span aria-hidden="true">Power Cut</span></h1>
@@ -23,20 +23,20 @@
   <button class="mi s" data-p="howp">How to play</button><button class="mi s" data-p="sett">Settings</button><button class="mi s" data-p="credp">Credits</button>
   <div class="f nm"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" placeholder="Player"></div></nav>
  <div class="view" id="solov" hidden><h2>Play alone</h2>
-  <div class="f"><span>You are</span><div class="sw" data-key="role"><button data-v="hide">Survivor</button><button data-v="seek">Killer</button><button data-v="any">Random</button></div></div>
+  <div class="f"><span>You are</span><div class="sw" data-key="role"><button data-v="hide">Hider</button><button data-v="seek">Seeker</button><button data-v="any">Random</button></div></div>
   <div class="f"><span>Difficulty</span><div class="sw" data-key="lvl"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
   <p class="hint">Computer players fill the other places.</p><button class="big" id="solo">Start</button><button class="link" data-go="home">Back</button></div>
  <div class="view" id="joinv" hidden><h2>Join with a code</h2><div class="f nm"><label for="nm2">Your name</label><input id="nm2" maxlength="14" autocomplete="off" placeholder="Player"></div><form id="jf"><input id="cd" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Room code"><button class="big">Join</button></form><button class="link" data-go="home">Back</button></div>
  <div class="view" id="lobby" hidden><h2>Room</h2><div id="codeline"><b id="code">-----</b><button class="link" id="copy">Copy invite link</button></div>
   <ul id="lst"></ul>
-  <div id="hostonly"><div class="f"><span>Killer</span><select id="sk" aria-label="Who is the killer"></select></div>
+  <div id="hostonly"><div class="f"><span>Seeker</span><select id="sk" aria-label="Who is the seeker"></select></div>
    <div class="f"><span>Empty places</span><div class="sw" data-key="fill"><button data-v="1">Computer players</button><button data-v="0">Leave empty</button></div></div>
    <div class="f"><span>Difficulty</span><div class="sw" data-key="lvl"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
    <button class="big" id="go">Start round</button></div>
   <p id="waith" class="hint">Waiting for the host to start.</p><button class="link" id="leave">Leave room</button></div>
  <p id="err" role="alert"></p>
 </main>
-<section id="end" class="panel" hidden><div class="sheet"><h2 id="eh"></h2><p id="ew"></p><table><thead><tr><th>Player</th><th>Result</th><th>Generators</th><th>Rescues</th><th>Hooks</th></tr></thead><tbody id="et"></tbody></table><div class="acts"><button class="big" id="again">Play again</button><button class="link" id="eroom">Back to the room</button><button class="link" id="ehome">Main menu</button><p id="egw" class="hint">Waiting for the host to start the next round.</p></div></div></section>
+<section id="end" class="panel" hidden><div class="sheet"><h2 id="eh"></h2><p id="ew"></p><table><thead><tr><th>Player</th><th>Result</th><th>Stayed hidden</th></tr></thead><tbody id="et"></tbody></table><div class="acts"><button class="big" id="again">Play again</button><button class="link" id="eroom">Back to the room</button><button class="link" id="ehome">Main menu</button><p id="egw" class="hint">Waiting for the host to start the next round.</p></div></div></section>
 <section id="pause" class="panel" hidden><div class="sheet"><h2>Paused</h2><p id="pp" class="hint"></p><div class="acts col"><button class="big" id="resume">Back to the game</button><button class="mi s" data-p="howp">How to play</button><button class="mi s" data-p="sett">Settings</button><button class="mi s" id="quit">Leave the round</button></div></div></section>
 <section id="sett" class="panel" hidden><div class="sheet"><h2>Settings</h2>
  <div class="f"><label for="s-br">Brightness</label><input type="range" id="s-br" min="50" max="220" step="5"><output></output></div><p class="hint">Turn this up until you can just make out the doorways.</p>
@@ -48,24 +48,19 @@
  <div class="f"><span>Quality</span><div class="sw" data-key="q"><button data-v="0">Low</button><button data-v="1">Medium</button><button data-v="2">High</button></div></div>
  <div class="acts"><button class="big" data-x>Done</button></div></div></section>
 <section id="howp" class="panel" hidden><div class="sheet wide"><h2>How to play</h2>
- <div class="cols"><div><h3>Survivors</h3><p>Repair the generators, open a gate, get out.</p><ol>
-  <li>Hold <kbd>E</kbd> at a generator to repair it. Two people are faster than one.</li>
-  <li>When the dial appears, press <kbd>Space</kbd> inside the marked zone. A miss makes a bang he will hear.</li>
-  <li>With enough generators running, both exit gates get power. Hold <kbd>E</kbd> at a gate lever, then run out.</li>
-  <li>His first hit hurts you. His second puts you on the floor. Friends can heal you, and can lift you off a hook.</li>
-  <li>The third time you are hooked, you die. If nobody comes, you die sooner.</li>
-  <li>Drop pallets in his way. Hide in steel cupboards and under beds. Crouch to stay quiet.</li>
-  <li>If you are the last one alive, a hatch opens somewhere. Find it.</li></ol></div>
- <div><h3>The killer</h3><p>Hit them, hook them, let nobody leave.</p><ol>
+ <p>Hide and seek in the dark. One seeker, everyone else hides. The seeker wins by finding everybody before the lights come back.</p>
+ <div class="cols"><div><h3>If you hide</h3><ol>
+  <li>You get 20 seconds before he starts looking.</li>
+  <li>Press <kbd>E</kbd> at a cupboard or a bed to get in. Behind furniture or in a dark corner works too.</li>
+  <li>Stay out of his torch for two and a half minutes. If he catches you, you are out.</li>
+  <li>Running is loud. Crouching is silent. A cupboard creaks now and then.</li>
+  <li>You can get out and move whenever you like.</li></ol></div>
+ <div><h3>If you seek</h3><ol>
   <li>Your torch is the only thing you can see by.</li>
-  <li>Click to swing. The first hit hurts a survivor, the second puts them on the floor.</li>
-  <li>Hold <kbd>E</kbd> to pick up someone on the floor, carry them to a hook, and hold <kbd>E</kbd> again.</li>
-  <li>Survivors who run leave scratch marks. Hurt ones bleed and groan. Follow them.</li>
-  <li>Press <kbd>E</kbd> at a cupboard or bed to search it. Hold <kbd>E</kbd> to break a pallet, or to kick a generator so it loses progress.</li>
-  <li>You cannot swing while carrying. <kbd>R</kbd> drops them.</li>
-  <li>When one survivor is left a hatch opens. Hold <kbd>E</kbd> at it to shut it. The gates then get power.</li>
-  <li>When the gates get power, guard them. Whoever is inside when the lines go live dies.</li></ol></div></div>
- <dl class="kl"><div><dt><kbd>W A S D</kbd></dt><dd>Move</dd></div><div><dt>Mouse or arrow keys</dt><dd>Look</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Run (survivors)</dd></div><div><dt><kbd>C</kbd></dt><dd>Crouch (survivors)</dd></div><div><dt><kbd>E</kbd></dt><dd>Use, hold to keep going</dd></div><div><dt><kbd>Space</kbd></dt><dd>Dial, drop or jump a pallet</dd></div><div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Fight free when carried</dd></div><div><dt>Click</dt><dd>Swing (killer)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div></dl>
+  <li>Press <kbd>E</kbd> to open a cupboard or look under a bed.</li>
+  <li>Click to catch someone in front of you. One touch is enough.</li>
+  <li>Listen. An orange arc shows where a creak or a thud came from.</li></ol></div></div>
+ <dl class="kl"><div><dt><kbd>W A S D</kbd></dt><dd>Move</dd></div><div><dt>Mouse or arrow keys</dt><dd>Look</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Run (hiders)</dd></div><div><dt><kbd>C</kbd></dt><dd>Crouch (hiders)</dd></div><div><dt><kbd>E</kbd></dt><dd>Hide, get out, or search</dd></div><div><dt>Click</dt><dd>Catch (seeker)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div></dl>
  <div class="acts"><button class="big" data-x>Done</button></div></div></section>
 <section id="credp" class="panel" hidden><div class="sheet"><h2>Credits</h2><p>Power Cut is an original game. These free works helped build it.</p><ul id="credlist">
  <li>Models and surfaces: Poly Haven, polyhaven.com (CC0)</li>
