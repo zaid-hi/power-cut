@@ -85,7 +85,7 @@ function onEv(e){if(!G||!e)return;const mine=e.by===myId,I=e.id===myId,k=role()=
  else if(T==='cut'){snd('blackout',{v:.9});if(k)note('The shutter is open','Find them.',2.4)}
  else if(T==='skill'){if(e.id===myId&&hold&&!skill){skill={at:e.at,w:e.w,g:e.great,t:now()+WARN,done:0};snd('skillping',{v:1})}}
  else if(T==='gen'){const g=GENS[e.i];snd('gendone',at(g,60));snd('surge',{v:.8,delay:.1});world.fxAt('spark',g.x,g.y+1,g.z,30);const d=(G.gen||[]).filter(q=>q.on||q.i===e.i).length,l=G.need-d;if(l>0)log(l===1?'Generator running. <b>1 more</b> to go.':'Generator running. <b>'+l+' more</b> to go.')}
- else if(T==='power'){snd('power',{v:1});note('The exit gates have power',k?'Guard them. Nobody leaves.':'Open one and get out.',4,k?'bad':'')}
+ else if(T==='power'){snd('power',{v:1});note('The exit gates have power',k?'Guard them. Nobody leaves.':watching()?'':'Open one and get out.',4,k?'bad':'')}
  else if(T==='gate'){snd('gateopen',at(GATES[e.i],60));log('The <b>'+gateName(e.i)+'</b> is open.')}
  else if(T==='swing'){if(mine)return;snd('swing',at(who(e.by),9,.8));if(folk[e.by])folk[e.by].grab=true}
  else if(T==='hit'){const q=who(e.id);snd('hit',I?{v:1}:at(q,22));scr(at(q,34,.9));world.fxAt('blood',q.x,q.y+1.2,q.z,18);if(folk[e.by])folk[e.by].hitT=now();
@@ -104,8 +104,8 @@ function onEv(e){if(!G||!e)return;const mine=e.by===myId,I=e.id===myId,k=role()=
  else if(T==='break'){const p=PALS[e.i];snd('break',at(p,30));world.fxAt('splinter',p.x,p.y+.5,p.z,26);if(mine)shake(.5)}
  else if(T==='kick'){const g=GENS[e.i];snd('kick',at(g,26));world.shake('gen',e.i);world.fxAt('spark',g.x,g.y+.6,g.z,10);if(mine)shake(.4)}
  else if(T==='enter'||T==='leave'||T==='check'){const s=SPOTS[e.i];if(!s)return;snd(s.k==='cupboard'?'cupboard':'underbed',at({x:s.fx,y:s.y,z:s.fz},T==='check'?14:7,T==='check'?1:.6));world.shake('spot',e.i);if(T==='check'&&mine&&!e.hit)log('Empty.')}
- else if(T==='hatch'){const h=HATCHES[e.i];snd('hatch',at(h,40));if(k||alive())note(k?'A hatch has opened':'You are the last one',k?'Find it before they do.':'A hatch is open somewhere. Find it and get out.',4)}
- else if(T==='hatchshut'){const h=HATCHES[e.i]||HATCHES[(G.hatch||{}).i];snd('hatch',h?at(h,40):{v:.6});if(h)world.fxAt('dust',h.x,h.y+.05,h.z,14);note('The hatch is shut',k?'They must use a gate now. Guard them.':'Open a gate and get out.',4,k?'':'bad')}
+ else if(T==='hatch'){const h=HATCHES[e.i];snd('hatch',at(h,40));if(k||!watching())note(k?'A hatch has opened':'You are the last one',k?'Find it before they do.':'A hatch is open somewhere. Find it and get out.',4)}
+ else if(T==='hatchshut'){const h=HATCHES[e.i]||HATCHES[(G.hatch||{}).i];snd('hatch',h?at(h,40):{v:.6});if(h)world.fxAt('dust',h.x,h.y+.05,h.z,14);note('The hatch is shut',k?'They must use a gate now. Guard them.':watching()?'':'Open a gate and get out.',4,k?'':'bad')}
  else if(T==='over'){snd((e.win==='seek')===k&&e.win!=='draw'?'win':'lose',{v:.8,delay:.5})}
  else if(T==='left')log('<b>'+esc(e.n)+'</b> left.')}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -362,7 +362,7 @@ function light(dt,t,on){const sk=on&&role()==='seek',wk=sk,B=1,dk=1-tube;adapt=t
 let outKey='',aimKey='';const COL={gen:0xd9b48a,hook:0xc4552c,gate:0xd98a3e,friend:0xd98a3e,hatch:0xcfd2cb};
 const hatchNear=L=>{if(G.hatch&&G.hatch.on&&dist(HATCHES[G.hatch.i])<9)L.push({k:'hatch',i:G.hatch.i,col:COL.hatch})};
 function marks(t){const L=[],r=role();if(playing()){if(r==='seek'){if(carrying()>=0)HOOKS.forEach(h=>{if(!Object.values(G.pl).some(p=>p.st==='hook'&&p.hk===h.i))L.push({k:'hook',i:h.i,col:COL.hook})});if(!G.gp)for(const g of G.gen||[])if(!g.on)L.push({k:'gen',i:g.i,col:COL.gen});for(const i in P)if(G.pl[i].st==='down'&&folk[i]&&hyp(P[i].x-me.x,P[i].z-me.z,(P[i].y-me.y)*2)<10)L.push({k:'player',i:+i,col:COL.hook,obj:folk[i].p.g});hatchNear(L)}
-  else{for(const i in P)if(['hook','down'].includes(G.pl[i].st)&&folk[i])L.push({k:'player',i:+i,col:COL.friend,obj:folk[i].p.g});if(!G.gp)for(const g of G.gen||[])if(!g.on&&hyp(GENS[g.i].x-me.x,GENS[g.i].z-me.z,(GENS[g.i].y-me.y)*2)<12)L.push({k:'gen',i:g.i,col:COL.gen});if(G.hatch&&G.hatch.on&&!watching()&&hyp(HATCHES[G.hatch.i].x-me.x,HATCHES[G.hatch.i].z-me.z)<9)L.push({k:'hatch',i:G.hatch.i,col:COL.hatch})}
+  else{for(const i in P)if(['hook','down'].includes(G.pl[i].st)&&folk[i])L.push({k:'player',i:+i,col:COL.friend,obj:folk[i].p.g});if(!G.gp)for(const g of G.gen||[])if(!g.on&&hyp(GENS[g.i].x-me.x,GENS[g.i].z-me.z,(GENS[g.i].y-me.y)*2)<12)L.push({k:'gen',i:g.i,col:COL.gen});if(G.hatch&&G.hatch.on&&!watching()&&dist(HATCHES[G.hatch.i])<9)L.push({k:'hatch',i:G.hatch.i,col:COL.hatch})}
   if(G.gp)(G.gate||[]).forEach((g,i)=>L.push({k:'gate',i,col:COL.gate}))}
  const k=L.map(o=>o.k+o.i).join();if(k!==outKey){outKey=k;world.outline(L)}
  const K={gen:'gen',kick:'gen',gate:'gate',hatch:'hatch',close:'hatch',spot:'spot',check:'spot',hook:'hook',break:'pal'},u=aim&&K[aim.k]?[K[aim.k],aim.i]:pal?['pal',pal.i]:[null];if(u.join()!==aimKey){aimKey=u.join();world.aim(...u)}}
