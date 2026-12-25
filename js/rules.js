@@ -54,7 +54,7 @@ class Host{
    for(const k of this.who('seek')){const q=this.pos[k];if(same(l.y,q.y)&&boxDist(l.b,q.x,q.z)<.85)this.stun(k,'stun')}this.push()}break;
   case'vault':{const l=PALS[i];if(K||!l||G.pal[i]!==1||!UP(P)||P.spot>=0||!same(l.y,p.y)||boxDist(l.b,p.x,p.z)>1.6)return;this.stop(id);this.noise('vault',id,l.x,l.y,l.z)}break;
   case'wiggle':if(P.st==='hook'&&!this.many){const l=this.wig[id]??this.T-.2,d=this.T-l;if(d<.07)return;this.wig[id]=this.T;P.w+=Math.min(d,.4)/RULE.slip;this.dirtySoon=true;if(P.w>=1){P.w=0;this.fin(id,'unhook',id)}return}if(P.st==='carry'){const l=this.wig[id]??this.T-.2,d=this.T-l;if(d<.07)return;this.wig[id]=this.T;P.w+=Math.min(d,.4)/RULE.wiggle;this.dirtySoon=true;if(P.w>=1){const k=P.by;this.loose(id,'wiggle');this.stun(k,'wiggle')}}break;
-  case'hit':if(K)this.swing(id);break;
+  case'hit':if(K)this.swing(id,a.s,a.p);break;
   case'check':if(K)this.check(id,i);break;
   case'put':if(K){const c=this.load(id);if(c>=0){this.lay(c);this.push()}}break;
   case'noise':if((this.nT[id]||0)>this.T||!['thud','creak'].includes(a.n))return;this.nT[id]=this.T+.5;this.noise(a.n,id,p.x,p.y,p.z)}}
@@ -84,8 +84,12 @@ class Host{
  power(){const G=this.G;if(G.gp)return;G.gp=1;G.eg=RULE.live;for(const i in this.hold)if(this.hold[i].k==='gen')this.quit(i);this.out.ev({t:'power'});this.tell({t:'noise',n:'power',by:-1,x:15,y:0,z:11});this.push()}
  quit(id){delete this.sk[id];this.stop(id)}   // stop without a bang
  // --- the killer
- swing(id){if((this.cd[id]||0)>this.T||this.load(id)>=0)return;this.stop(id);const G=this.G,p=this.pos[id];this.out.ev({t:'swing',by:id});let b=-1,bd=RULE.reach+(id&&!G.pl[id].bot?RULE.forgive+.1:.1);
-  for(const i of this.who('hide')){const h=G.pl[i],q=this.pos[i];if(!UP(h)||h.spot>=0||(this.safe[i]||0)>this.T||!same(q.y,p.y))continue;const d=hyp(q.x-p.x,q.z-p.z);if(d>bd||d>.7&&Math.abs(wrap(Math.atan2(-(q.x-p.x),-(q.z-p.z))-p.yaw))>RULE.arc||!sees(p.x,p.z,p.y+1.35,q.x,q.z,q.y+1.35,WBOX))continue;b=i;bd=d}
+ // seen: the moment the killer's own screen was showing. A friend far away sees everybody slightly late, so the hit is judged on what he saw (this.then), at most 0.4 seconds back
+ swing(id,seen,from){if((this.cd[id]||0)>this.T||this.load(id)>=0)return;this.stop(id);const G=this.G,p={...this.pos[id]};this.out.ev({t:'swing',by:id});let b=-1,best=9;
+  // where he says he stood, if that is close to where he was last seen
+  if(Array.isArray(from)&&from.length===3&&from.every(Number.isFinite)&&hyp(from[0]-p.x,from[1]-p.z)<1.2){p.x=from[0];p.z=from[1];p.yaw=from[2]}
+ 
+  for(const i of this.who('hide')){const h=G.pl[i],old=this.then&&Number.isFinite(seen)&&this.then(i,seen),q=old||this.pos[i],bd=RULE.reach+.1+(!old&&id&&!G.pl[id].bot?RULE.forgive:0);if(!UP(h)||h.spot>=0||(this.safe[i]||0)>this.T||!same(q.y,p.y))continue;const d=hyp(q.x-p.x,q.z-p.z);if(d>bd||d>best||d>.7&&Math.abs(wrap(Math.atan2(-(q.x-p.x),-(q.z-p.z))-p.yaw))>RULE.arc||!sees(p.x,p.z,p.y+1.35,q.x,q.z,q.y+1.35,WBOX))continue;b=i;best=d}
   this.cd[id]=this.T+(b>=0?RULE.hitCd:RULE.missCd);if(b<0)return;const h=G.pl[b];this.quit(b);h.hl=0;G.pl[id].hn++;h.hn++;if(h.st==='ok'){h.st='hurt';this.burstT[b]=this.T+RULE.burst;this.safe[b]=this.T+.9;this.groan[b]=2;this.out.ev({t:'hit',id:b,by:id,st:'hurt'})}
   else{h.st='down';h.ht=RULE.bleed;this.out.ev({t:'hit',id:b,by:id,st:'down'});this.out.ev({t:'down',id:b})}if(this.bots[b])this.bots[b].hurt();this.push()}
  check(id,i){const s=SPOTS[i],p=this.pos[id];if(!s||(this.cd[id]||0)>this.T||this.load(id)>=0||!same(s.y,p.y)||boxDist(s.b,p.x,p.z)>1.9)return;this.stop(id);this.cd[id]=this.T+RULE.checkCd;const h=this.inSpot(i);this.out.ev({t:'check',i,by:id,hit:h>=0?1:0});this.noise('creak',id,s.x,s.y,s.z,{q:1});if(h>=0){this.leave(h);this.take(id,h)}}

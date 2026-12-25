@@ -73,12 +73,14 @@ class Sound{
    terror:{to:v=>this.terror(v)}};this.L.dread=this.L.drone;
   this.hb=0;this.tk=0;this._am=c.currentTime+6;clearInterval(this.iv);this.iv=setInterval(()=>this.tick(),90)}
  // How open the listener's spot is to the sky, and how much echo the room has. Call it often; it glides.
+ // 0..1: insects, drips and stray noises stop as danger comes close
+ hush(v){this.hv=v;if(this.L&&this.L.crick)this.L.crick.to(Math.round((.25+.6*(this.out01||0))*Math.max(0,1-v*1.5)*(this.mood?1:.5)*20)/20,v>.3?.35:1.6)}
  place(o){this._pl=o;const v=clamp(o.outdoor??0,0,1),r=clamp(o.room??(1-v),0,1);if(!this.ready||Math.abs(v-this.out01)<.01&&Math.abs(r-(this.rm01??-1))<.01)return;this.out01=v;this.rm01=r;const t=this.c.currentTime;this.ct.w.gain.setTargetAtTime(.25+.75*v,t,.4);this.rm.w.gain.setTargetAtTime(.25+.75*r,t,.4);this.L.rain.upd(.45)}
  // Killer near: 0 none, 1 on top of you. Runs the heartbeat by itself.
  terror(k){this.tk=clamp(k||0,0,1)}
  tick(){if(!this.ready||this.c.state!=='running')return;const t=this.c.currentTime;
   if(this.tk>.03){if(this.hb<t){const k=this.tk;this.hb=t+lerp(1.12,.4,k**.8);this.play('heart',{v:.22+.78*k**1.2,wet:0})}}else if(this.hb<t)this.hb=t+.1;
-  if(this.mood&&t>this._am){this._am=t+11+Math.random()*21;const a=Math.random()*TAU,d=9+Math.random()*9,e=this.ear;this.play(Math.random()<.62?'distant':'creak',{x:e.x+Math.cos(a)*d,z:e.z+Math.sin(a)*d,y:e.y+(Math.random()<.5?3.2:0),v:.55*this.mood,r:30,far:1})}}
+  if(this.mood&&!(this.hv>.35)&&t>this._am){this._am=t+11+Math.random()*21;const a=Math.random()*TAU,d=9+Math.random()*9,e=this.ear;this.play(Math.random()<.62?'distant':'creak',{x:e.x+Math.cos(a)*d,z:e.z+Math.sin(a)*d,y:e.y+(Math.random()<.5?3.2:0),v:.55*this.mood,r:30,far:1})}}
  // Now and then a far creak or door somewhere in the building. 0 off .. 1
  ambience(k){this.mood=k}
  // How a sound at x,y,z reaches the ear: gain, brightness and direction

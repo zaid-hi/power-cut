@@ -260,7 +260,7 @@ float dn=pbn(vBP*260.);sp*=.6+.9*dn*dn;
 #endif
 outgoingLight+=uSpill*vec3(1.,.86,.66)*(al*(a*a*.9+b*.35)+mix(vec3(1.),al,metalnessFactor)*sp);}
 #include <opaque_fragment>`)};m.customProgramCacheKey=()=>(k?k.call(m):'')+'vm';return m}
- update(dt,t,o={}){dt=Math.min(dt,.1);const P=this.P,R=this.R,b=this.rig.b,g=this.g;this.sw+=dt;if(o.swing&&!this.was)this.sw=0;this.was=!!o.swing;this.v=damp(this.v,o.sp||0,8,dt);const mv=clamp(this.v/4,0,1);this.ph+=dt*this.v/2.75*TAU;this.cw=damp(this.cw,o.carry?1:0,7,dt);this.sn=damp(this.sn,o.stun>0?1:0,o.stun>0?14:5,dt);this.on=o.on===undefined?1:+o.on;const cw=this.cw,sn=this.sn;
+ update(dt,t,o={}){dt=Math.min(dt,.1);const P=this.P,R=this.R,b=this.rig.b,g=this.g;this.sw+=dt;if(o.swing&&!this.was)this.sw=0;this.was=!!o.swing;this.v=damp(this.v,o.sp||0,8,dt);const mv=clamp(this.v/4,0,1)*(.35+.65*(o.mot??1));this.ph=o.bob??0;this.cw=damp(this.cw,o.carry?1:0,7,dt);this.sn=damp(this.sn,o.stun>0?1:0,o.stun>0?14:5,dt);this.on=o.on===undefined?1:+o.on;const cw=this.cw,sn=this.sn;
   // hands trail a little behind quick turns
   const q=this.cam.getWorldQuaternion(_q2),e=_eu.setFromQuaternion(q,'YXZ');if(this.yaw===null){this.yaw=e.y;this.pi=e.x}const dy=clamp(wrap(e.y-this.yaw),-.3,.3),dp=clamp(e.x-this.pi,-.3,.3);this.yaw=e.y;this.pi=e.x;this.lagX=clamp(damp(this.lagX+dy*.13,0,9,dt),-.05,.05);this.lagY=clamp(damp(this.lagY+dp*.11,0,9,dt),-.04,.04);
   const bx=Math.sin(this.ph)*.016*mv+Math.sin(t*.9)*.003,by=-Math.abs(Math.cos(this.ph))*.020*mv+Math.sin(t*1.6)*.0035,sh=sn*Math.sin(t*23)*.008;for(let i=0;i<JN;i++)P.set(i,R.bq[i]);P.p[0]=0;P.p[1]=R.hip;P.p[2]=0;P.turn(J_TOP,qeu(-.12,0,0));b.fk(P);
